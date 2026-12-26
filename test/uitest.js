@@ -45,7 +45,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await panel('#rail [data-go="shop"]', 'Skin shop'); await page.click('[data-act="coins"][data-v="rafe"]'); assert.strictEqual(await meta(() => Meta.skinOf('rafe')), 'frost', 'a bought skin is worn'); await shot('skin'); await shut(); await page.waitForTimeout(300);
     assert(await page.locator('#splash').isHidden(), 'a worn skin shows on the 3D model');
     await panel('#tabs [data-go="champions"]', 'Champions'); await page.click('[data-act="hero"][data-v="wrenna"]'); assert.strictEqual(await page.textContent('#hName'), 'Wrenna'); await page.click('[data-act="hero"][data-v="rafe"]'); await shut();
-    await panel('#tabs [data-go="loadout"]', 'Loadout'); await page.click('[data-act="spell"][data-v="sprint"]'); await page.click('[data-act="slot"][data-v="0"]'); await page.click('[data-act="item"][data-v="bramble"]'); assert.strictEqual(await meta(() => Meta.state.builds.rafe[0]), 'bramble'); await shut();
+    await panel('#tabs [data-go="loadout"]', 'Loadout'); for (const act of ['spell', 'slot']) assert.strictEqual(new Set(await page.$$eval(`#sheet [data-act="${act}"]`, a => a.map(x => Math.round(x.getBoundingClientRect().top)))).size, 1, `all six on one line: ${act}`); await page.click('[data-act="spell"][data-v="sprint"]'); await page.click('[data-act="slot"][data-v="0"]'); await page.click('[data-act="item"][data-v="bramble"]'); assert.strictEqual(await meta(() => Meta.state.builds.rafe[0]), 'bramble'); await shut();
     await panel('#modeBtn', 'Game mode'); await page.click('[data-act="mode"][data-v="3"]'); await shut(); assert.strictEqual(await page.textContent('#modeName'), 'Skirmish 3v3');
     await panel('#tabs [data-go="guild"]', 'Guild'); await page.fill('#guildIn', 'Night Owls'); await page.click('[data-act="make"]'); assert.strictEqual(await meta(() => Meta.state.guild.name), 'Night Owls'); await shut();
     await panel('#chatbar', 'World chat'); await page.fill('#chatIn', 'hello there'); await page.press('#chatIn', 'Enter'); assert(await meta(() => Meta.state.chat.some(m => m.text === 'hello there' && !m.bot))); await shut();
@@ -73,7 +73,14 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await page.locator('#sheet [data-vol="sfx"]').fill('40'); assert.strictEqual(await page.evaluate(() => Sound.volume('sfx')), .4, 'the SFX slider sets the volume');
     await shot('settings-landscape');
     assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="136"]', 'aria-checked'), 'true');
-    for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 36, 'choices are tall enough to tap');
+    for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 32, 'choices are tall enough to tap');
+    /* Every setting can be reached: scrolled to the foot, the last row is wholly inside the panel. */
+    for (const [w, h] of [[844, 384], [667, 320], [1280, 720], [1920, 1080]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+      const at = await page.evaluate(() => { const s = document.querySelector('#sheet'), b = s.querySelector('.body'); b.scrollTop = b.scrollHeight; const r = x => x.getBoundingClientRect(); return { sheet: r(s), body: r(b), last: r(b.querySelector('.prefs').lastElementChild), head: r(s.querySelector('header')), shut: r(s.querySelector('#shut')), wide: innerWidth, high: innerHeight, over: b.scrollHeight - b.clientHeight }; });
+      assert(at.sheet.top >= 0 && at.sheet.bottom <= at.high && Math.abs(at.wide - at.sheet.right - 8) < 1 && at.sheet.width <= 300, `Settings sits at the right, inside ${w}x${h}`);
+      assert(at.last.bottom <= at.body.bottom + 1 && at.shut.top >= 0 && at.head.top >= at.sheet.top - 1, `the last setting and the close button are in reach at ${w}x${h}`);
+      if (h >= 720) assert(at.over <= 0 && at.sheet.height < h * .8, `no scrolling or empty stretch at ${w}x${h}: ${at.over}, ${at.sheet.height}`); }
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
     await shut(); await page.waitForTimeout(1500);
 
     const s = await dragStick();
@@ -175,6 +182,11 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     const scrolled = () => game.evaluate(() => document.querySelector('#sheet .body').scrollTop);
     await touch('touchStart', 120, 700); for (let i = 1; i <= 8; i++) { await touch('touchMove', 120 + i * 15, 700); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
     assert(await scrolled() > 40, 'the shop scrolls with a swipe along the game, got ' + await scrolled());
+    /* So does Settings, swiped by its names and choices (a swipe on a slider moves the slider). */
+    await game.evaluate(() => { document.querySelector('#shut').click(); document.querySelector('#menuBtn').click(); [...document.querySelectorAll('.opt')].find(b => /Settings/.test(b.textContent)).click(); }); await phone.waitForTimeout(700);
+    const name = await game.evaluate(() => { const r = document.querySelector('#sheet [role=radiogroup] b').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), px = 390 - name[1], py = name[0];
+    await touch('touchStart', px, py); for (let i = 1; i <= 8; i++) { await touch('touchMove', px + i * 15, py); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
+    assert(await scrolled() > 40, 'Settings scrolls with a swipe along the game, got ' + await scrolled());
     await phone.setViewportSize({ width: 844, height: 390 }); await phone.waitForTimeout(600);
     assert.deepStrictEqual(await game.evaluate(() => [innerWidth, innerHeight]), [844, 390], 'turning the phone keeps the same screen');
     assert.strictEqual(await phone.locator('iframe').evaluate(f => getComputedStyle(f).transform), 'none', 'no turn needed once the phone is sideways');

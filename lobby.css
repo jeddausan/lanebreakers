@@ -57,10 +57,9 @@
 .opt[aria-checked=true],.tabs button[aria-pressed=true],.slot.on,.seg .btn[aria-checked=true]{background:var(--goldfill);text-shadow:none}
 .btn:disabled{opacity:.45;cursor:default}.btn.go{text-shadow:none}
 /* The small panels sit at the side and leave the rest of the screen to you. */
-#sheet.side{inset:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) auto;margin:0;width:min(344px,calc(100% - 16px));max-width:none;max-height:none;height:auto}
-#sheet.side.short{height:auto}
-#sheet.side .body{display:flex;flex-direction:column;gap:8px;padding:0 8px 8px}#sheet.side .body>*{flex:none}
-#sheet.side>header{padding:8px}#sheet h4{margin:8px 0 0;font:800 10px Cinzel,Figtree,system-ui,sans-serif;color:var(--gold)}
+#sheet.side{inset:calc(8px + var(--st)) calc(8px + var(--sr)) auto auto;margin:0;width:min(var(--panel-w),calc(100% - 16px - var(--sl) - var(--sr)));max-width:none;height:max-content;max-height:calc(100% - 16px - var(--st) - var(--sb))}
+#sheet.side .body{display:flex;flex-direction:column;gap:var(--gap);padding-top:var(--gap)}#sheet.side .body>*{flex:none}
+.body.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}#sheet h4{margin:8px 0 0;font:800 10px Cinzel,Figtree,system-ui,sans-serif;color:var(--gold)}
 #sheet.side .note{margin:0;font-size:9px;line-height:1.4}.lead{font-size:11px}
 .line{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--see2);text-align:left;animation:rise .24s var(--out) both;animation-delay:calc(var(--i,0)*24ms)}
 .line>span:first-child,.line>span.pic+span,.line .who{flex:1}.line b{display:block;font-size:10px;line-height:1.25}.line small{display:block;font-size:9px;line-height:1.35}.line .meter{margin:4px 0}.line .pic+span{flex:1}
@@ -76,15 +75,13 @@
 .field{display:flex;gap:8px}.field input{flex:1;min-width:0;height:40px;padding:0 8px;border-radius:12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--text);font:500 14px Figtree,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
 .msg{margin:0;font-size:10px;line-height:1.35}.msg b{color:#6fd8ff}.crest{display:inline-block;vertical-align:-6px;color:var(--gold)}
 /* Shop: one narrow column, so the battle stays in view. */
-#sheet.side.shop{width:min(288px,calc(100% - 16px))}
-#sheet.shop .slots{grid-template-columns:repeat(6,32px);gap:8px}#sheet.shop .slot{height:32px;border-radius:8px}#sheet.shop .slot>.art{width:24px;height:24px}
-#sheet.side.shop .body{flex-direction:column;flex-wrap:nowrap}#sheet.shop .tabs{flex:none;gap:4px}#sheet.shop .tabs button{min-height:32px;padding:0 4px;font-size:9px}#sheet.shop .note{flex:none}#sheet.shop .items{flex:none;display:grid;grid-template-columns:minmax(0,1fr)}
-#sheet.shop .item b{font-size:9px}#sheet.shop .item small{font-size:9px}
+#sheet.shop .slots{margin:0;grid-template-columns:repeat(6,32px)}#sheet.shop .slot{height:var(--h-btn-sm);border-radius:var(--r-s);font-size:var(--fs-xs)}#sheet.shop .slot>.art{width:24px;height:24px}
+#sheet.shop .tabs{margin:0;padding:0;gap:var(--gap-tight)}#sheet.shop .tabs button{flex:1 0 auto;min-height:var(--h-btn-sm);padding:0 var(--gap-tight);border-radius:var(--r);font-size:var(--fs-xs)}#sheet.shop .note{order:1;margin:0;font-size:var(--fs-xs)}#sheet.shop .items{order:2;grid-template-columns:minmax(0,1fr)}
 /* Scoreboard: a small strip at the top. */
 #sheet.score{inset:calc(8px + var(--st)) 0 auto 0;margin:0 auto;width:min(544px,calc(100% - 16px));height:max-content;max-height:calc(100% - 16px)}
-#sheet.score>header{padding:4px 8px}#sheet.score .body{padding:0 8px 8px}#sheet.score .team{margin:0}
+#sheet.score .team{margin:0}
 #sheet.score .row{min-height:24px;grid-template-columns:20px minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr);gap:4px;padding:0 4px;font-size:9px}#sheet.score .row canvas{width:20px;height:20px}#sheet.score .row.head{font-size:9px;min-height:16px}#sheet.score .team h4{padding:2px 8px;font-size:9px}#sheet.score .row small,#sheet.score .row em{display:none}
-#sheet.score.end{inset:calc(8px + var(--st)) 0 calc(8px + var(--sb)) 0;margin:auto}#sheet.score.end .result{padding:4px 8px}#sheet.score.end .result b{font-size:15px}#sheet.score.end .btn{min-height:36px}
+#sheet.score.end{inset:calc(8px + var(--st)) 0 calc(8px + var(--sb)) 0;margin:auto}#sheet.score.end .result{padding:4px 8px}#sheet.score.end .result b{font-size:15px}
 @media (orientation:portrait){#sheet.score #sb{display:grid;gap:8px}}
 /* Watching a friend: the controls step aside. */
 #watchBar{left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:700;text-shadow:0 1px 3px #000}
