@@ -150,3 +150,10 @@ body{font-size:14px}h1{font-size:20px}#who h2{font-size:clamp(32px,8vw,48px)}@me
 @keyframes pop{from{opacity:0;transform:scale(.7)}}@keyframes rise{from{opacity:0;transform:translateY(16px)}}@keyframes fade{from{opacity:0}}
 #banner .say{transform-origin:50% 0}#coach,#quick{animation-name:fade}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Nothing boxed over the battlefield: match messages are outlined text, and the tip cards are gone (How to play has them). */
+#score,#dead,#recall,#cancel,#fps,.say,.say.a,.say.e,#cancel.hot{background:none;box-shadow:none;text-shadow:0 1px 2px #000,0 0 6px #000}
+.say.a{color:#8fc0ff}
+.say.e{color:#ff9388}
+.say canvas{background:none}
+#cancel.hot{color:#ff6b5e}
+#coach,#dead span{display:none}
