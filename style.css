@@ -157,3 +157,13 @@ body{font-size:14px}h1{font-size:20px}#who h2{font-size:clamp(32px,8vw,48px)}@me
 .say canvas{background:none}
 #cancel.hot{color:#ff6b5e}
 #coach,#dead span{display:none}
+/* Recall and the battle spell, bottom middle. */
+#mid{position:absolute;left:50%;bottom:var(--sb);width:0;height:0}
+@media (orientation:portrait){#pad{margin-bottom:48px}#stick{bottom:calc(72px + var(--sb))}}
+/* A skill's description, only while the button is held. */
+#info{position:absolute;left:50%;top:calc(96px + var(--st));transform:translateX(-50%);width:min(320px,calc(100% - 32px));padding:8px 16px;border-radius:16px;background:rgba(10,13,28,.82);text-align:center;font-size:13px;line-height:1.35;pointer-events:none;z-index:5;animation:fade .2s var(--out)}
+#info[hidden]{display:none}
+#info b,#info span,#info small{display:block}
+#info b{font-size:15px}
+#info small{opacity:.7}
+@media (orientation:landscape) and (max-height:560px){#info{top:calc(56px + var(--st))}#fps{bottom:calc(56px + var(--sb))}}
