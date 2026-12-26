@@ -32,7 +32,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 
 ## Interface rules (from Jed)
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
-- Buttons are 48px tall with 8px between them.
+- Buttons are 48px tall with 8px between them. In the match HUD they are smaller: 40px tools, 72px attack, 52px skills.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
 - Menus open from the button that was tapped.
 

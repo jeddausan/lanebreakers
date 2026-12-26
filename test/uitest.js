@@ -46,8 +46,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert(await camHeight() > normalSpan * 1.12, 'far camera sees more ground');
     assert(/^\d+ fps/.test(await page.textContent('#fps')), 'frame rate text');
     await shot('match-portrait');
+    /* Nothing in the top bar may sit on anything else, portrait or landscape. */
+    for (const [w, h] of [[390, 844], [360, 800], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
+      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', ...['Blink'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
+      for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, `${a} overlaps ${c} at ${w}x${h}`); } }
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
     const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-    for (const width of [390, 360]) { await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(700); const f = await box('#fps'); for (const c of ['#map', '#shopBtn', '#quick', '#score', '#cmdBtn']) { const b = await box(c); if (b) assert(apart(f, b), `frame rate covers ${c} at ${width}px`); } }
+    for (const width of [390, 360]) { await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(700); const f = await box('#fps'); for (const c of ['#map', '#tools', '#shopBtn', '#quick', '#score', '#cmdBtn']) { const b = await box(c); if (b) assert(apart(f, b), `frame rate covers ${c} at ${width}px`); } }
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(800); await shot('match-landscape');
     await openSettings(); await shot('settings-landscape'); await shut(); await page.setViewportSize({ width: 390, height: 844 });
 
