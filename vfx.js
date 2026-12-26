@@ -5,7 +5,8 @@ const VFX = (() => {
   const TAU = Math.PI * 2, rnd = Math.random;
   /* [colour, second colour, move] in skill order, ultimate last. */
   const HERO = {
-    gorrun: [['#ffb347', '#8a6a48', 'stomp'], ['#e8b060', '#fff0c0', 'guard'], ['#ff8a2a', '#cbb089', 'leap']],
+    tallow: [['#fff1c0', '#f0b040', 'muzzle'], ['#ffa63a', '#ffe0a0', 'skyfall'], ['#f0b040', '#fff0c0', 'dawn']],
+    gorrun: [['#69c9f2', '#8a8f98', 'stomp'], ['#8fd8ff', '#e8f8ff', 'guard'], ['#69c9f2', '#a8a8b0', 'leap']],
     liora: [['#ffd45c', '#fff6c8', 'flare'], ['#ffe08a', '#ffffff', 'heal'], ['#fff0a0', '#ffc83a', 'dawn']],
     drexa: [['#ff5a2a', '#ffd9a0', 'cleave'], ['#ff8a3a', '#cbb089', 'rush'], ['#ff2a1a', '#ff9a3a', 'fury']],
     tavrik: [['#8fe8f0', '#e8ffff', 'throw'], ['#3fd0d8', '#ffffff', 'tide'], ['#7fe6ff', '#ff6a4a', 'mark']],

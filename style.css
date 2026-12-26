@@ -141,6 +141,12 @@ body{font-size:14px}h1{font-size:20px}#who h2{font-size:clamp(32px,8vw,48px)}@me
 .opt b{font-size:14px}.opt small{font-size:12px}.row{font-size:13px}.row small{font-size:11px}.team h4{font-size:15px}.result b{font-size:36px}
 #score b{font-size:18px;line-height:24px}#clock{font-size:13px}#kda{font-size:11px;line-height:14px}#fps{font-size:11px;line-height:20px}
 .say{font-size:15px}.say.sm{font-size:12px}#coach{font-size:13px}#dead b{font-size:24px}
+/* ---------- Painted heroes ---------- */
+#stage .acts{display:flex;gap:8px}
+#splash{position:absolute;right:0;bottom:8px;width:76%;height:calc(100% - 80px - var(--st));object-fit:contain;object-position:50% 100%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .24s var(--out),transform .24s var(--out);filter:drop-shadow(0 12px 24px rgba(0,0,0,.55))}
+#splash.in{opacity:1;transform:none}#splash[hidden]{display:none}
+#roster{grid-template-columns:repeat(6,minmax(0,1fr))}#roster canvas{height:100%;object-fit:cover}
+#stage h1{font-size:16px}#stage .acts .btn{padding:0 8px;font-size:12px;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:scale(.7)}}@keyframes rise{from{opacity:0;transform:translateY(16px)}}@keyframes fade{from{opacity:0}}
 #banner .say{transform-origin:50% 0}#coach,#quick{animation-name:fade}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

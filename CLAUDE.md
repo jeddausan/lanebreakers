@@ -14,6 +14,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
 
 ## Files (plain scripts, load order is in index.html)
+- `art/`      the painted heroes (made by Jed with Gemini): `<id>.webp` full figure for hero select, `<id>-face.webp` for every portrait. The 3D models in heroes.js follow their colours and weapons.
 - `data.js`   heroes, skills, battle spells, items. Skills are small `cast(g, h, aim, level)` functions.
 - `sim.js`    the match engine: map, walls, pathfinding, combat, buffs, gold, XP, waves, camps, bosses, vision. Fixed 30 steps a second, no DOM.
 - `ai.js`     bot decisions (`think`) and the team plan (`plan`). Adds methods to `Game`.
@@ -28,6 +29,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `ui.js`     hero select, touch pad, keyboard, shop, scoreboard, sound, main loop. `window.LB` is a debug handle.
 
 ## Current state
+- 11 heroes; each match takes one per position (three junglers: Sable, Kiri, Tallow, so one sits out each side).
 - Works: hero select, 7 battle spells, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
@@ -45,4 +47,4 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 1. Test on a real phone and tune joystick size, camera distance and frame rate.
 2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
    For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
-3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. The draft in `sim.js` assumes exactly two heroes per position.
+3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp` and `art/<id>-face.webp`.

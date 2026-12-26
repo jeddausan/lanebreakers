@@ -169,10 +169,32 @@ const HEROES = {
       { name: 'Skyfall arrow', icon: 'arrow', type: 'dir', rng: 80, w: 2.4, cd: 50, cdL: 5, mp: 120, ai: 'snipe', ult: 1, txt: l => `A giant arrow crosses the map. The first hero hit takes ${val(400, 170, l)} physical damage and is stunned for up to 1.6 seconds.`,
         cast(g, h, a, l) { const sx = h.x, sy = h.y; g.proj(h, { dx: a.dx, dy: a.dy, sp: 30, rng: 80, w: 1.3, look: 'sky', c: 0xe6ff8a, heroOnly: 1, hit: (t, p) => { const far = Math.min(1, Math.hypot(p.x - sx, p.y - sy) / 25); g.fx('boom', p, { r: 4, c: 0xcdea5a }); g.area(p.x, p.y, 4, h.team, u => { g.dmg(h, u, val(400, 170, l) + 1 * bonusAtk(h), 'phy', { skill: 1 }); g.cc(u, 'stun', .7 + .9 * far, h); }); } }); } }
     ]
+  },
+  tallow: {
+    name: 'Tallow', title: 'The cartographer of hollows', role: 'Skirmisher', slot: 'jungle', color: '#a9743a', diff: 2,
+    lore: 'Reads the jungle like his own chart. His tracks give away anyone he touches, so strike first and call the fight.',
+    base: { hp: 2420, hpG: 170, atk: 120, atkG: 10, arm: 18, armG: 3.3, mr: 15, mrG: 1.8, as: .98, asG: .02, ms: 6.6, rng: 6.5, reg: 8, mp: 430, mpG: 82 },
+    build: ['swiftboots', 'warpath', 'repeater', 'cleaver', 'lastword', 'dawn'],
+    passive: { name: 'Dust Trail', icon: 'target', txt: 'Enemy heroes you damage leave glowing footprints for 4 seconds, seen through fog, bushes and invisibility. Deals 15% more damage to jungle monsters and epic objectives.' },
+    mod: (g, h, t, a) => t.kind === 'monster' ? a * 1.15 : a,
+    onDmg(g, h, t) { if (t.kind === 'hero') { g.track(t, h.team, 4); t.print = t.print || [0, 0]; t.print[h.team] = g.t + 4; } },
+    skills: [
+      { name: 'Survey Line', icon: 'arrow', type: 'dir', rng: 9, w: 1, cd: 8, cdL: .4, mp: 55, ai: 'dmg', txt: l => `Lays a chalk tripwire for 3.5 seconds. Each enemy that crosses it takes ${val(175, 45, l)} magic damage, loses 18% magic resist for 3 seconds and is pinged on the map.`,
+        cast(g, h, a, l) { const x = h.x, y = h.y, dx = a.dx, dy = a.dy, len = 9, hit = new Set(); g.zone(h, { x: x + dx * len / 2, y: y + dy * len / 2, x0: x, y0: y, x1: x + dx * len, y1: y + dy * len, r: len / 2, dur: 3.5, tick: .1, look: 'wire', c: 0xfff1c0, on: () => { for (const t of g.units) if (!hit.has(t.id) && g.foe(t, h.team) && segDist(t.x, t.y, x, y, dx, dy, len) < t.r + .3) { hit.add(t.id); g.dmg(h, t, val(175, 45, l) + .4 * bonusAtk(h), 'mag', { skill: 1 }); g.buff(t, 'mrshred', 3, .18, h); if (t.kind === 'hero') g.ev.push({ k: 'ping', x: t.x, y: t.y, team: h.team }); } } }); } },
+      { name: 'Quarry Flare', icon: 'target', type: 'pos', rng: 10, r: 4, cd: 11, cdL: .5, mp: 70, ai: 'dmg', txt: l => `A flare drifts for 3 seconds, lighting a wide area and exposing hidden enemies. Deals ${val(50, 12, l)} magic damage twice a second (up to 450 on a monster) and drifts towards an epic objective nearby.`,
+        cast(g, h, a, l) { const taken = new Map(); g.zone(h, { x: a.x, y: a.y, vx: a.dx * 1.2, vy: a.dy * 1.2, r: 4, dur: 3, tick: .5, look: 'flare', sight: 1, c: 0xffa63a, on: z => { let boss = null; for (const u of g.units) if (u.boss && !u.dead && Math.hypot(u.x - z.x, u.y - z.y) < 9) boss = u; if (boss) { const n = Math.hypot(boss.x - z.x, boss.y - z.y) || 1; z.vx = (boss.x - z.x) / n * Math.min(2.4, n * 2); z.vy = (boss.y - z.y) / n * Math.min(2.4, n * 2); } z.x += z.vx * .5; z.y += z.vy * .5; g.area(z.x, z.y, 4, h.team, t => { g.track(t, h.team, .7); let v = val(50, 12, l) + .08 * bonusAtk(h); if (t.kind === 'monster') { const had = taken.get(t.id) || 0; v = Math.min(v, (450 - had) / 1.15); if (v <= 0) return; taken.set(t.id, had + v * 1.15); } g.dmg(h, t, v, 'mag', { skill: 1 }); }); } }); } },
+      { name: 'Perimeter Claim', icon: 'target', type: 'pos', rng: 9, r: 5, cd: 52, cdL: 4, mp: 110, ai: 'dmgult', ult: 1, txt: l => `Claims a six-sided zone for 6 seconds: ${val(120, 60, l)} magic damage on cast, enemies inside stay revealed and slowed by 20%, and hits from you or allies add ${val(55, 15, l)} true damage (once every 0.8 seconds per target).`,
+        cast(g, h, a, l) { const x = a.x, y = a.y, R = 5; g.zone(h, { x, y, r: R, dur: 6, tick: .25, look: 'claim', sight: 1, c: 0xf0b040, claim: val(55, 15, l), next: new Map(), on: z => g.area(x, y, R, h.team, t => { if (!inHex(t.x, t.y, z)) return; g.track(t, h.team, .5); g.cc(t, 'slow', .35, h, .2); }) }); g.fx('boom', { x, y }, { r: R, c: 0xf0b040 }); g.area(x, y, R, h.team, t => { if (inHex(t.x, t.y, { x, y, r: R })) g.dmg(h, t, val(120, 60, l) + .5 * bonusAtk(h), 'mag', { skill: 1, noproc: 1 }); }); } }
+    ]
   }
 };
 for (const k in HEROES) HEROES[k].id = k;
 const HERO_IDS = Object.keys(HEROES);
+/* Inside a flat-sided hexagon of radius z.r centred on z. */
+function inHex(x, y, z) { for (let k = 0; k < 3; k++) { const q = k * Math.PI / 3 + Math.PI / 6; if (Math.abs((x - z.x) * Math.cos(q) + (y - z.y) * Math.sin(q)) > z.r * .866) return false; } return true; }
+globalThis.inHex = inHex;
+/* Distance from a point to a segment given by its start, unit direction and length. */
+function segDist(px, py, x, y, dx, dy, len) { const s = Math.max(0, Math.min(len, (px - x) * dx + (py - y) * dy)); return Math.hypot(px - x - dx * s, py - y - dy * s); }
 
 const SPELLS = {
   blink: { name: 'Blink', icon: 'blink', cd: 90, type: 'dir', rng: 6.5, txt: 'Teleport a short distance, even through walls.', cast(g, h, a) { g.fx('smoke', h, { c: 0xffffff }); g.put(h, h.x + a.dx * 6.5, h.y + a.dy * 6.5); g.fx('smoke', h, { c: 0xffffff }); } },

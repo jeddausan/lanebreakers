@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');for(const f of['data','sim','ai'])vm.runInThisContext(fs.readFileSync(require('path').join(__dirname,'..',f+'.js'),'utf8'),f);
 const N=+process.argv[2]||6, diff=+(process.argv[3]||1), verbose=process.argv[4];
 const agg={};let wins=[0,0],times=[];
-for(let s=1;s<=N;s++){const t0=Date.now();const g=new Game({seed:s*7919,hero:HERO_IDS[s%10],botPlayer:true,diff});let first={},says={};
+for(let s=1;s<=N;s++){const t0=Date.now();const g=new Game({seed:s*7919,hero:HERO_IDS[s%HERO_IDS.length],botPlayer:true,diff});let first={},says={};
  while(!g.over&&g.t<1800){g.update();for(const e of g.ev){if(e.k==='say'){says[e.txt]=(says[e.txt]||0)+1;if(!first[e.txt])first[e.txt]=(g.t/60).toFixed(1)}}g.ev.length=0;
   for(const h of g.heroes){if(!isFinite(h.x)||!isFinite(h.hp))throw Error('NaN '+h.name+' '+g.t);if(!h.dead&&!h.dash&&navBlocked(h.x,h.y))h.bad=(h.bad||0)+1;}
   if(verbose&&g.tick0%1800===0)console.log((g.t/60).toFixed(0)+'m',g.kills,g.turretKills,g.strat.map(x=>x.k+(x.lane||x.b||'')).join(' '),g.heroes.map(h=>h.lvl).join(','),'units',g.units.length);}

@@ -7,6 +7,10 @@
   if (!HEROES[pick]) pick = 'rafe'; if (spell && !SPELLS[spell]) spell = null;
   const mySpell = () => spell || SPELL_FOR[HEROES[pick].slot];
   const lum = h => { const n = parseInt(h.slice(1), 16); return (.3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255)) / 255; };
+  /* The painted portraits replace the model ones; a picture that fails to load leaves the model portrait. */
+  const paintedFaces = () => Promise.all(HERO_IDS.map(id => new Promise(done => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(i, 0, 0, 144, 144); faces[id] = c; done(); }; i.onerror = done; i.src = `art/${id}-face.webp`; })));
+  let model = store.get('model', false);
+  function showArt() { const s = $('splash'), src = `art/${pick}.webp`; if (s.getAttribute('src') !== src) { s.classList.remove('in'); s.onload = () => s.classList.add('in'); s.onerror = () => { model = true; s.hidden = true; }; s.src = src; s.alt = `Painting of ${HEROES[pick].name}`; } s.hidden = model; $('viewBtn').textContent = model ? 'Painting' : '3D model'; }
   const face = id => { const c = document.createElement('canvas'); c.width = c.height = 144; if (faces[id]) c.getContext('2d').drawImage(faces[id], 0, 0); return c; };
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
@@ -23,13 +27,14 @@
   let kitI = 0;
   function lobby() {
     const D = HEROES[pick]; app.style.setProperty('--hero', D.color); app.style.setProperty('--on', lum(D.color) > .56 ? '#1d1726' : '#fff'); $('hRole').textContent = D.role; $('hName').textContent = D.name; $('hTitle').textContent = D.title;
-    for (const b of $('roster').children) b.setAttribute('aria-selected', b.dataset.id === pick); View.setLobby(pick);
+    for (const b of $('roster').children) b.setAttribute('aria-selected', b.dataset.id === pick); View.setLobby(pick); showArt();
     const kit = [{ n: D.passive.name, i: D.passive.name, t: 'Passive. ' + D.passive.txt }, ...D.skills.map((s, i) => ({ n: s.name, i: s.name, t: (i === 2 ? 'Ultimate, unlocks at level 4. ' : '') + s.txt(1) + ` ${s.cd}s cooldown.` }))]; kitI = Math.min(kitI, 3);
     $('kitRow').innerHTML = kit.map((k, i) => `<button class="sk" type="button" data-k="${i}" aria-pressed="${i === kitI}" aria-label="${esc(k.n)}">${art(k.i)}</button>`).join(''); $('kitTxt').innerHTML = `<b>${esc(kit[kitI].n)}</b><br>${esc(kit[kitI].t)}`;
     const S = SPELLS[mySpell()]; $('spellBtn').innerHTML = art(S.name) + esc(S.name); $('diff').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button type="button" role="radio" aria-checked="${i === diff}" data-d="${i}">${n}</button>`).join('');
   }
   HERO_IDS.forEach((id, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.setAttribute('role', 'option'); b.style.setProperty('--c', HEROES[id].color); b.style.setProperty('--i', i); b.append(document.createElement('span')); b.lastChild.textContent = HEROES[id].name; b.onclick = () => { pick = id; kitI = 1; store.set('hero', id); audio(); play('tap'); lobby(); }; $('roster').append(b); });
   $('kitRow').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { kitI = +b.dataset.k; lobbyKit(); } }; function lobbyKit() { const r = View.setLobby; View.setLobby = () => { }; lobby(); View.setLobby = r; }
+  $('viewBtn').onclick = () => { model = !model; store.set('model', model); play('tap'); showArt(); };
   $('diff').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { diff = +b.dataset.d; store.set('diff', diff); play('tap'); lobbyKit(); } };
   $('spellBtn').onclick = e => { menu(e.currentTarget, Object.values(SPELLS).map(s => ({ a: s.name, n: s.name, t: s.txt, on: s.id === mySpell(), go() { spell = s.id; store.set('spell', spell); lobbyKit(); } }))); };
   { let d = null; $('turn').onpointerdown = e => { d = e.clientX; e.target.setPointerCapture(e.pointerId); }; $('turn').onpointermove = e => { if (d !== null) { spin += (e.clientX - d) * .012; d = e.clientX; } }; $('turn').onpointerup = $('turn').onpointercancel = () => { d = null; }; }
@@ -128,12 +133,13 @@
   $('menuBtn').onclick = e => { menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); audio(); } }, ...(document.fullscreenEnabled ? [{ i: 'gather', n: document.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'gather', n: 'Controls and view', t: 'Joystick, camera and graphics', go: openPrefs }, { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
 
   /* ---------- Minimap ---------- */
-  let mapBase = null, peek = null; const mc = $('map'), mx = mc.getContext('2d');
+  let mapBase = null, peek = null, pings = []; const mc = $('map'), mx = mc.getContext('2d');
   function drawMapBase() { if (mapBase) return; const b = View.minimapBase(); mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 264; const x = mapBase.getContext('2d'); x.drawImage(b, 0, 0, 264, 264); x.fillStyle = 'rgba(29,23,38,.25)'; x.fillRect(0, 0, 264, 264); x.strokeStyle = 'rgba(29,40,29,.7)'; x.lineCap = 'round'; const k = 264 / M; for (const w of WALLS) { x.lineWidth = w.r * 2 * k; x.beginPath(); x.moveTo(w.a[0] * k, 264 - w.a[1] * k); x.lineTo(w.b[0] * k, 264 - w.b[1] * k); x.stroke(); } }
   function drawMap() {
     if (!mapBase) return; const k = 264 / M, P = u => [u.x * k, 264 - u.y * k]; mx.drawImage(mapBase, 0, 0); const dot = (u, r, c, o = '#1d1726') => { const [a, b] = P(u); mx.beginPath(); mx.arc(a, b, r, 0, 7); mx.fillStyle = c; mx.fill(); mx.lineWidth = 2; mx.strokeStyle = o; mx.stroke(); };
     for (const c of G.camps) if (c.u && !c.u.dead) dot(c, c.kind === 'ember' || c.kind === 'azure' ? 5 : 3.5, c.kind === 'ember' ? '#ff9a3d' : c.kind === 'azure' ? '#7fd4ff' : '#ffe9b8'); for (const b in G.boss) if (G.boss[b].u) dot(PITS[b], 10, b === 'wyrm' ? '#3fe0d2' : '#d98cf5');
     for (const u of G.units) { if (u.dead) continue; const ally = u.team === me.team, c = ally ? '#4b97ff' : '#ff4b3a'; if (u.kind === 'turret' || u.kind === 'core') { const [a, b] = P(u), r = u.kind === 'core' ? 11 : 7; mx.fillStyle = '#1d1726'; mx.fillRect(a - r - 2, b - r - 2, r * 2 + 4, r * 2 + 4); mx.fillStyle = c; mx.fillRect(a - r, b - r, r * 2, r * 2); } else if (u.kind === 'minion' && (ally || u.seen[me.team])) { const [a, b] = P(u); mx.fillStyle = c; mx.fillRect(a - 2.5, b - 2.5, 5, 5); } }
+    pings = pings.filter(p => p.until > G.t && p.until < G.t + 3); for (const p of pings) { const [a, b] = P(p); mx.beginPath(); mx.arc(a, b, 8 + (p.until - G.t) % .5 * 36, 0, 7); mx.lineWidth = 4; mx.strokeStyle = '#ffc84a'; mx.stroke(); }
     for (const h of G.heroes) { if (h.dead || (h.team !== me.team && !h.seen[me.team])) continue; const [a, b] = P(h), r = h === me ? 15 : 13; mx.save(); mx.beginPath(); mx.arc(a, b, r, 0, 7); mx.fillStyle = h.def.color; mx.fill(); mx.clip(); if (faces[h.hero]) mx.drawImage(faces[h.hero], a - r, b - r, r * 2, r * 2); mx.restore(); mx.beginPath(); mx.arc(a, b, r, 0, 7); mx.lineWidth = 4; mx.strokeStyle = h === me ? '#fff' : h.team === me.team ? '#4b97ff' : '#ff4b3a'; mx.stroke(); }
     if (coachI > 0 && coachI < 2.5 && me.slot !== 'jungle') { const s = LANE_LEN[me.ai.lane] * .36, p = lanePt(me.ai.lane, s), [a, b] = P(p); mx.beginPath(); mx.arc(a, b, 12 + Math.sin(G.t * 6) * 5, 0, 7); mx.lineWidth = 5; mx.strokeStyle = '#ffe27a'; mx.stroke(); }
   }
@@ -156,7 +162,7 @@
     for (const e of G.ev) {
       View.handle(e);
       if (e.k === 'say') { const mine = e.team === me.team; say(e.txt, e.team === 2 ? '' : mine ? 'a' : 'e', false, e.a && G.byId.get(e.a)?.hero, e.b && G.byId.get(e.b)?.hero); play(e.team === 2 || mine ? 'horn' : 'bad'); } else if (e.k === 'kill') { const a = G.byId.get(e.a), b = G.byId.get(e.b); if (b === me) play('die'); else if (a === me) play('lvl'); if (!G.ev.some(x => x.k === 'say' && x.b === e.b)) say(a ? 'took down' : 'was taken by ' + (e.by === 'minion' ? 'minions' : e.by === 'turret' ? 'a turret' : 'the wild'), b.team === me.team ? 'e' : 'a', true, a ? a.hero : b.hero, a ? b.hero : null); }
-      else if (e.k === 'tip') tip(e.txt); else if (e.k === 'sfx') play(e.n, e.x === undefined ? 1 : vol(e) * .7); else if (e.k === 'hit') play('hit', vol(e) * (e.id === me.id ? .9 : e.h ? .4 : .16)); else if (e.k === 'cast') play(e.ult ? 'ult' : 'cast', vol(e) * (e.id === me.id ? 1 : .55)); else if (e.k === 'fx' && (e.n === 'boom' || e.n === 'slam')) play('boom', vol(e) * (e.r > 3 ? .9 : .5)); else if (e.k === 'num' && e.c === 'gold') play('gold'); else if (e.k === 'num' && e.c === 'heal' && e.id === me.id && e.s !== undefined) play('heal', .6); else if (e.k === 'lvl' && e.id === me.id) play('lvl', .8); else if (e.k === 'over') { G.input.atk = null; setTimeout(() => { if (G && G.over) finish(); }, 1900); }
+      else if (e.k === 'ping') { if (e.team === me.team) { pings.push({ x: e.x, y: e.y, until: G.t + 2 }); play('tap'); } } else if (e.k === 'tip') tip(e.txt); else if (e.k === 'sfx') play(e.n, e.x === undefined ? 1 : vol(e) * .7); else if (e.k === 'hit') play('hit', vol(e) * (e.id === me.id ? .9 : e.h ? .4 : .16)); else if (e.k === 'cast') play(e.ult ? 'ult' : 'cast', vol(e) * (e.id === me.id ? 1 : .55)); else if (e.k === 'fx' && (e.n === 'boom' || e.n === 'slam')) play('boom', vol(e) * (e.r > 3 ? .9 : .5)); else if (e.k === 'num' && e.c === 'gold') play('gold'); else if (e.k === 'num' && e.c === 'heal' && e.id === me.id && e.s !== undefined) play('heal', .6); else if (e.k === 'lvl' && e.id === me.id) play('lvl', .8); else if (e.k === 'over') { G.input.atk = null; setTimeout(() => { if (G && G.over) finish(); }, 1900); }
     } G.ev.length = 0;
   }
 
@@ -165,7 +171,7 @@
   function loop(now) {
     requestAnimationFrame(loop); const raw = (now - last) / 1000 || .016, dt = Math.min(.1, raw); last = now;
     fpsN++; fpsT += raw; if (fpsT >= .5) { set($('fps'), `${Math.round(fpsN / fpsT)} fps, ${GFX.tier[0].toUpperCase() + GFX.tier.slice(1)}`); fpsN = fpsT = 0; }
-    if (screen === 'lobby' || screen === 'versus') { if (screen === 'lobby') { spin += dt * .25; const b = app.getBoundingClientRect(), r = $('stage').getBoundingClientRect(), wide = r.width > r.height * 1.1, h = r.height - 56; View.lobbyFrame(dt, { x: r.left - b.left + (wide ? r.width * .3 : r.width * .28), y: r.top - b.top + 56, width: r.width * (wide ? .7 : .72), height: h }, spin); } return; }
+    if (screen === 'lobby' || screen === 'versus') { if (screen === 'lobby') { spin += dt * .25; const b = app.getBoundingClientRect(), r = $('stage').getBoundingClientRect(), wide = r.width > r.height * 1.1, h = r.height - 56; View.lobbyFrame(dt, model && {x: r.left - b.left + (wide ? r.width * .3 : r.width * .28), y: r.top - b.top + 56, width: r.width * (wide ? .7 : .72), height: h }, spin); } return; }
     if (!G) return; if (!paused) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { G.update(); acc -= STEP; } if (acc > STEP) acc = 0; events(); if (!G) return; }
     if (held) guideNow(held.hot); View.frame(paused ? 0 : dt, Math.min(1, acc / STEP), peek || (me.dead ? (G.heroes.find(h => h.id === (me.lastBy && me.lastBy.id) && !h.dead && h.seen[me.team]) && me.resp > me.respM - 2.5 ? { x: me.x, y: me.y } : { x: me.x, y: me.y }) : null)); hudT += dt; if (hudT > .1) { hudT = 0; hud(); drawMap(); if (sheetTick) sheetTick(); }
     if (autoQ && !paused && G.t > 3) { frames++; slow += dt; if (frames >= 90) { if (slow / frames > .027 && GFX.tier !== 'low') View.setTier(GFX.tier === 'high' ? 'medium' : 'low'); frames = slow = 0; } }
@@ -178,7 +184,7 @@
   function boot() {
     if (!window.THREE) { $('load').firstElementChild.textContent = 'The 3D library could not load. Check your connection and reload.'; return; }
     try { View.init($('gl'), $('ov')); applyPrefs(); } catch (e) { $('load').firstElementChild.textContent = 'This browser cannot draw 3D graphics, which the game needs.'; return; }
-    faces = View.portraits(); for (const b of $('roster').children) b.prepend(face(b.dataset.id)); kitI = 1; show('lobby'); lobby(); requestAnimationFrame(loop); $('load').classList.add('off'); setTimeout(() => View.terrain(), 400);
+    faces = View.portraits(); paintedFaces().then(() => { for (const b of $('roster').children) b.prepend(face(b.dataset.id)); kitI = 1; show('lobby'); lobby(); requestAnimationFrame(loop); $('load').classList.add('off'); setTimeout(() => View.terrain(), 400); });
   }
   window.LB = { get G() { return G; }, begin, View, openShop, openScore, set diff(d) { diff = d; }, set pick(p) { pick = p; lobby(); }, skipCoach() { coachI = 99; coach(); } };
   setTimeout(boot, 30);
