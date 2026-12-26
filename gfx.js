@@ -2,7 +2,7 @@
 'use strict';
 const GFX = (() => {
   let R, sun, can = false, tier = 'high', W = 1, H = 1, rt, chain = [], quad, qcam, qscene;
-  const time = { value: 0 };
+  const time = { value: 0 }, grain = { value: 1 };
   const M_EXTRACT = {}, V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const pass = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: V, fragmentShader: frag, depthTest: false, depthWrite: false });
 
@@ -32,10 +32,33 @@ const GFX = (() => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 });
     m.userData.rim = { value: new THREE.Color(rim).convertSRGBToLinear().multiplyScalar(rimK) };
     m.onBeforeCompile = sh => {
-      sh.uniforms.rim = m.userData.rim;
-      sh.vertexShader = 'attribute vec3 pbr;\nvarying vec3 vPbr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr=pbr;');
-      sh.fragmentShader = 'uniform vec3 rim;\nvarying vec3 vPbr;\n' + sh.fragmentShader
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vPbr.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y;')
+      sh.uniforms.rim = m.userData.rim; sh.uniforms.grain = grain;
+      sh.vertexShader = 'attribute vec3 pbr;\nvarying vec3 vPbr;\nvarying vec3 vSpot;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vPbr=pbr;
+#ifdef USE_INSTANCING
+vSpot=(instanceMatrix*vec4(position,1.)).xyz;
+#else
+vSpot=position;
+#endif`);
+      sh.fragmentShader = `uniform vec3 rim;
+uniform float grain;
+varying vec3 vPbr;
+varying vec3 vSpot;
+float lbH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float lbN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lbH(i),lbH(i+vec3(1,0,0)),f.x),mix(lbH(i+vec3(0,1,0)),lbH(i+vec3(1,1,0)),f.x),f.y),mix(mix(lbH(i+vec3(0,0,1)),lbH(i+vec3(1,0,1)),f.x),mix(lbH(i+vec3(0,1,1)),lbH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+` + sh.fragmentShader
+        /* Surface grain by material, read from the roughness: brushed metal, leather, woven cloth, cracked stone. */
+        .replace('#include <color_fragment>', `#include <color_fragment>
+float lbRough=vPbr.x;
+if(grain>.5&&vPbr.z<.5){
+  float big=lbN(vSpot*4.3);
+  if(vPbr.y>.5){float br=lbN(vSpot*vec3(5.,38.,5.)),scr=lbN(vSpot*19.);diffuseColor.rgb*=.78+br*.24+big*.24;lbRough=clamp(lbRough+(scr-.5)*.34,.14,.9);}
+  else if(vPbr.x>.9){float v=abs(lbN(vSpot*2.7)-.5);diffuseColor.rgb*=(.8+big*.26+lbN(vSpot*13.)*.16)*(1.-(1.-smoothstep(.008,.045,v))*.34);}
+  else if(vPbr.x>.8){float w=lbN(vSpot*26.);diffuseColor.rgb*=.82+big*.24+w*.14;}
+  else if(vPbr.x<.6&&vPbr.y>.01){float p=lbN(vSpot*17.);diffuseColor.rgb*=.74+big*.32+p*.2;lbRough=clamp(lbRough+(p-.5)*.3,.3,.9);}
+  else diffuseColor.rgb*=.9+big*.16+lbN(vSpot*21.)*.05;
+}`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=lbRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\ntotalEmissiveRadiance+=rim*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5);');
     };
     if (toon) {
@@ -43,7 +66,7 @@ const GFX = (() => {
       const paint = m.onBeforeCompile;
       m.onBeforeCompile = sh => { paint(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `{ vec3 base = diffuseColor.rgb; float s = dot(gl_FragColor.rgb, vec3(.3,.6,.1)) / max(dot(base, vec3(.3,.6,.1)), .015);
           vec3 cel = base * mix(vec3(.46,.36,.46), vec3(1.0,.98,.95), smoothstep(.56,.68,s)); cel += base * .3 * smoothstep(1.35,1.5,s);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, cel + totalEmissiveRadiance, .72 * (1. - metalnessFactor * .5)); }\n#include <tonemapping_fragment>`); };
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, cel + totalEmissiveRadiance, .46 * (1. - metalnessFactor * .7)); }\n#include <tonemapping_fragment>`); };
     }
     m.customProgramCacheKey = () => toon ? 'lb-toon' : 'lb-pbr';
     return m;
@@ -74,7 +97,7 @@ const GFX = (() => {
   }
   function resize(w, h) { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); if (w === W && h === H && (rt || !can || tier === 'low')) return; W = w; H = h; targets(); }
   function setTier(t, scene) {
-    tier = t; inked = t !== 'low'; inks.forEach(m => m.visible = inked); if (sun) { const n = t === 'high' ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } sun.castShadow = t !== 'low'; }
+    tier = t; grain.value = t === 'low' ? 0 : 1; inked = t !== 'low'; inks.forEach(m => m.visible = inked); if (sun) { const n = t === 'high' ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } sun.castShadow = t !== 'low'; }
     targets(); if (scene) scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
   }
   const draw = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(qscene, qcam); };
