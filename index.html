@@ -17,6 +17,7 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="hud.css">
 </head>
 <body>
 <div id="app" data-screen="lobby">
@@ -51,9 +52,10 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
     <div id="leftZone"></div>
     <div id="stick"><i></i></div>
     <canvas id="map" width="264" height="264"></canvas>
-    <button id="cmdBtn" class="rb" type="button" aria-label="Team orders" aria-haspopup="true"></button>
     <div id="score"><b class="a">0</b><span id="clock">0:00</span><b class="e">0</b><small id="kda">0 / 0 / 0</small></div>
-    <div id="tools"><button id="listBtn" class="rb" type="button" aria-label="Scoreboard"></button><button id="menuBtn" class="rb" type="button" aria-label="Menu" aria-haspopup="true"></button></div>
+    <div id="tools"><button id="sndBtn" class="rb" type="button" aria-label="Sound"></button><button id="menuBtn" class="rb" type="button" aria-label="Menu" aria-haspopup="true"></button><button id="cmdBtn" class="rb" type="button" aria-label="Team orders" aria-haspopup="true"></button></div>
+    <button id="listBtn" type="button" aria-label="Scoreboard" aria-haspopup="true"></button>
+    <button id="cartBtn" type="button" aria-label="Shop" aria-haspopup="true"></button>
     <button id="shopBtn" type="button" aria-haspopup="true"><span></span><b id="gold">0</b></button>
     <button id="quick" type="button" hidden></button>
     <div id="banner"></div><div id="tip" role="status"></div><div id="coach"></div>
@@ -100,6 +102,7 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
 <script src="meta.js"></script>
 <script src="scene.js"></script>
 <script src="lobby.js"></script>
+<script src="hud.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

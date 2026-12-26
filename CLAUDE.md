@@ -33,9 +33,10 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
 - `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
 - `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
-- `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Change the look here. Cinzel is for titles only, smallest text 11px (badges 10px).
+- `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Cinzel is for titles only, smallest text 9px (Jed asked for everything smaller).
 - `scene.js`  the painted backdrop of the home screen. `art/lobby.webp`, if added, replaces it.
 - `lobby.js`  the home screen and its panels. `lobby.css` styles them.
+- `hud.js`, `hud.css` the match HUD from Jed's target picture: score plates with turret counts, tools beside the minimap, gold, shop and scoreboard top right, joystick trim, and the VICTORY / DEFEAT finale after a core falls (the blast itself is `coreFall` in view.js). `hud.css` loads after `theme.css`.
 - `ui.js`     launch screen, match start and end, touch pad, keyboard, shop, scoreboard, settings, main loop. `window.LB` is a debug handle.
 
 ## Design skills
@@ -58,7 +59,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
 - No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
 - Text and buttons are small.
-- Buttons are 40px tall (32px inside panels) with 8px between them. In the match HUD: 36px tools, 64px attack, 46px skills, 36px recall, Mend and spell at the bottom middle.
+- Buttons are 40px tall (32px inside panels) with 8px between them. In the match HUD: 30px tools, 54px attack, 40px skills, 30px attack modes, 32px recall, Mend and spell at the bottom middle, with a few pixels of extra tap room around each.
+- The match HUD has no health and mana bar at the bottom and no champion portraits in the top strip (Jed removed both).
 - Buttons on the match screen must work while the joystick is held: a second finger sends no `click`, so `ui.js` makes one. Test taps with two fingers.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
 - Menus open from the button that was tapped.

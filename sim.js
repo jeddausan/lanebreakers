@@ -337,7 +337,7 @@ class Game {
     if (mv) this.walk(h, I.mx, I.my, dt);
   }
   pick(h, mode) {
-    let b = null, bs = 1e9; const R = h.rng + 4.5; for (const u of this.units) { if (u.team === h.team || !this.valid(h, u)) continue; const d = this.d(u, h) - u.r; if (d > R) continue; const T = u.kind === 'turret' || u.kind === 'core'; if (mode === 'minion' && (u.kind === 'hero' || T)) continue; if (mode === 'turret' && !T) continue; if (T && this.invuln(u)) continue; const inr = d <= h.rng; let s = d; if (u.kind === 'hero') s += inr ? -40 + u.hp / u.mhp * 8 : d < h.rng + 2.5 ? -15 : 8; else if (u.kind === 'minion') s += (inr ? 0 : 6) + (u.hp < h.atk * .95 ? -7 : u.hp / u.mhp * 3); else if (u.kind === 'monster') s += 1; else s += 6; if (u === h.lockT) s -= 3; if (s < bs) { bs = s; b = u; } } return b;
+    let b = null, bs = 1e9; const R = h.rng + 4.5; for (const u of this.units) { if (u.team === h.team || !this.valid(h, u)) continue; const d = this.d(u, h) - u.r; if (d > R) continue; const T = u.kind === 'turret' || u.kind === 'core'; if (mode === 'minion' && (u.kind === 'hero' || T)) continue; if (mode === 'hero' && u.kind !== 'hero') continue; if (mode === 'turret' && !T) continue; if (T && this.invuln(u)) continue; const inr = d <= h.rng; let s = d; if (u.kind === 'hero') s += inr ? -40 + u.hp / u.mhp * 8 : d < h.rng + 2.5 ? -15 : 8; else if (u.kind === 'minion') s += (inr ? 0 : 6) + (u.hp < h.atk * .95 ? -7 : u.hp / u.mhp * 3); else if (u.kind === 'monster') s += 1; else s += 6; if (u === h.lockT) s -= 3; if (s < bs) { bs = s; b = u; } } return b;
   }
 
   /* ---------- Vision ---------- */

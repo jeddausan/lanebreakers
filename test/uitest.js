@@ -61,29 +61,29 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert(await page.locator('#pad').isHidden() && await page.locator('#stick').isHidden()); await page.click('#stopWatch'); assert.strictEqual(await coins(), c);
 
     await page.evaluate(() => localStorage.clear()); await page.reload(); await start();
-    assert.strictEqual(Math.round((await box('#stick')).width), 128, 'default joystick');
+    assert.strictEqual(Math.round((await box('#stick')).width), 112, 'default joystick');
     assert(await page.locator('#fps').isHidden(), 'frame rate off by default');
     await page.waitForTimeout(500); const normalSpan = await camHeight();
 
     await openSettings(); const t0 = await page.evaluate(() => LB.G.t); await page.waitForTimeout(600);
     assert.strictEqual(await page.evaluate(() => LB.G.t), t0, 'paused while the sheet is open');
-    await choose('stick', 160); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-landscape');
-    assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="160"]', 'aria-checked'), 'true');
+    await choose('stick', 136); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-landscape');
+    assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="136"]', 'aria-checked'), 'true');
     for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 36, 'choices are tall enough to tap');
     await shut(); await page.waitForTimeout(1500);
 
     const s = await dragStick();
-    assert.strictEqual(Math.round(s.b.width), 160, 'large joystick');
-    assert(Math.abs(s.b.x + 80 - 100) < 1 && Math.abs(s.b.y + 80 - 290) < 1, 'centred under the thumb');
+    assert.strictEqual(Math.round(s.b.width), 136, 'large joystick');
+    assert(Math.abs(s.b.x + 68 - 100) < 1 && Math.abs(s.b.y + 68 - 290) < 1, 'centred under the thumb');
     assert(Math.abs(s.len - 1) < .01, 'full drag moves at full speed');
-    assert(Math.abs(s.travel - 65) < 2, 'travel scales with size, got ' + s.travel);
+    assert(Math.abs(s.travel - 58) < 2, 'travel scales with size, got ' + s.travel);
     assert(await camHeight() > normalSpan * 1.12, 'far camera sees more ground');
     assert(/^\d+ fps/.test(await page.textContent('#fps')), 'frame rate text');
     await shot('match-landscape');
     /* No button or readout may sit on another, on short and wide phones alike. */
     const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
     for (const [w, h] of [[667, 375], [740, 360], [844, 390], [932, 430]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
-      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', '#fps', '#stick', ...['Blink', 'Mend', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
+      const ids = ['#map', '#sndBtn', '#menuBtn', '#cmdBtn', '#score', '#shopBtn', '#cartBtn', '#listBtn', '#quick', '#fps', '#stick', ...['Blink', 'Mend', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret', 'Attack champions only'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
       for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(apart(p, q), `${a} overlaps ${c} at ${w}x${h}`); } }
     const mid = await box('.pb[aria-label="Recall to base"]'), spellB = await box('.pb[aria-label="Blink"]');
     assert(Math.abs((mid.x + spellB.x + spellB.width) / 2 - 932 / 2) < 2 && spellB.y + spellB.height > 430 - 24, 'recall, Mend and spell sit at the bottom middle');
@@ -93,14 +93,19 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
     await openSettings(); await shut();
 
+    /* A core falls: VICTORY shows, then the results, and the finale clears itself away. */
+    await page.evaluate(() => { const G = LB.G, c = G.units.find(u => u.kind === 'core' && u.team !== G.me.team); G.invuln = () => false; G.dmg(G.me, c, 1e7, 'true', {}); });
+    await page.waitForSelector('#finale.win', { timeout: 90000 }); assert.strictEqual(await page.getAttribute('#finale h2', 'aria-label'), 'VICTORY'); await shot('victory');
+    await page.waitForSelector('#sheet.end', { timeout: 90000 }); await page.waitForSelector('#finale', { state: 'detached', timeout: 90000 });
+
     await page.reload(); await start();
-    assert.strictEqual(Math.round((await box('#stick')).width), 160, 'joystick kept after reload');
+    assert.strictEqual(Math.round((await box('#stick')).width), 136, 'joystick kept after reload');
     assert.strictEqual(await page.evaluate(() => LB.View.zoom), 1.18, 'camera kept after reload');
     assert(await page.locator('#fps').isVisible(), 'frame rate kept after reload');
 
     await page.evaluate(() => { localStorage.setItem('lb.stick', '9999'); localStorage.setItem('lb.zoom', '"huge"'); localStorage.setItem('lb.fps', '"yes"'); });
     await page.reload(); await start();
-    assert.strictEqual(Math.round((await box('#stick')).width), 128, 'junk joystick value');
+    assert.strictEqual(Math.round((await box('#stick')).width), 112, 'junk joystick value');
     assert.strictEqual(await page.evaluate(() => LB.View.zoom), 1, 'junk camera value');
     assert(await page.locator('#fps').isHidden(), 'junk frame rate value');
 

@@ -1,0 +1,83 @@
+/* Lanebreakers - the match HUD, after Jed's target picture: framed plates, the score and turret counts on top, gold
+   and shop at top right, and an ornate joystick. Loaded last. */
+#hud{--plate:linear-gradient(180deg,rgba(40,47,74,.9),rgba(13,17,32,.9));--trim:#c9a24c}
+
+/* ---------- Top strip ---------- */
+#hud #score{top:calc(4px + var(--st));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto 36px 60px 36px auto;grid-template-areas:"ta a mid e te" "ta a mid e te";grid-template-rows:17px 14px;column-gap:4px;align-items:center;padding:0;background:none;box-shadow:none;border-radius:0;text-shadow:0 1px 2px #000}
+#hud #score>b{align-self:stretch;display:grid;place-items:center;grid-row:1/3;font-size:17px;line-height:1;border:1px solid var(--trim)}
+#hud #score>b.a{grid-area:a;background:linear-gradient(180deg,rgba(40,108,200,.92),rgba(14,40,92,.92));color:#e6f2ff;border-radius:12px 4px 4px 12px}
+#hud #score>b.e{grid-area:e;background:linear-gradient(180deg,rgba(196,56,44,.92),rgba(92,18,16,.92));color:#ffe8e4;border-radius:4px 12px 12px 4px}
+#hud #score .hex{grid-area:mid;align-self:stretch;z-index:0;background:var(--plate);clip-path:polygon(12% 0,88% 0,100% 50%,88% 100%,12% 100%,0 50%);box-shadow:inset 0 2px 0 var(--trim),inset 0 -2px 0 var(--trim)}
+#hud #clock{grid-column:3;grid-row:1;z-index:1;margin:0;font-size:12px;line-height:17px;color:#ffe7ac;font-variant-numeric:tabular-nums}
+#hud #kda{grid-column:3;grid-row:2;z-index:1;font-size:9px;line-height:12px;color:#fff;white-space:nowrap}
+#score .towers{display:flex;align-items:center;justify-content:center;gap:2px;height:20px;padding:0 4px;border-radius:8px;background:var(--plate);font:700 9px Figtree,sans-serif}
+#score .towers em{font-style:normal}#score .towers svg{width:10px;height:10px}
+#score .towers.a{grid-area:ta;color:#8cc4ff}#score .towers.e{grid-area:te;color:#ff9c90}
+
+/* ---------- Beside the minimap ---------- */
+#hud #map{border-radius:12px;background:#0d1120}
+#hud #tools{left:calc(112px + var(--sl));right:auto;top:calc(8px + var(--st));display:flex;flex-direction:column;gap:8px}
+#hud #tools .rb,#hud #cartBtn{width:30px;height:30px;border-radius:50%;background:var(--plate);border:1px solid var(--trim);box-shadow:0 2px 8px rgba(0,0,0,.45);display:grid;place-items:center;color:#ffe7ac}
+#hud #tools .rb svg,#hud #cartBtn svg{width:15px;height:15px}
+
+/* ---------- Gold, shop and scoreboard ---------- */
+#hud #shopBtn{top:calc(8px + var(--st));right:calc(46px + var(--sr));width:auto;min-width:72px;height:30px;padding:0 8px;justify-content:center;gap:8px;border-radius:8px;background:var(--plate);border:1px solid var(--trim);color:#ffe09a;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#hud #cartBtn{position:absolute;top:calc(8px + var(--st));right:calc(8px + var(--sr));width:32px;border-radius:8px}
+#hud #cartBtn svg{width:17px;height:17px}
+#hud #listBtn{position:absolute;top:calc(46px + var(--st));right:calc(8px + var(--sr));width:auto;height:24px;padding:0 8px;display:flex;align-items:center;gap:4px;border-radius:8px;background:var(--plate);border:1px solid rgba(201,162,76,.55);box-shadow:none;color:#fff;font:700 9px Figtree,sans-serif}
+#hud #listBtn::after{content:"";position:absolute;inset:-6px}
+#hud #listBtn svg{width:10px;height:10px}
+#hud #quick{top:calc(78px + var(--st));right:calc(8px + var(--sr))}
+
+/* ---------- Joystick ---------- */
+#hud #stick{--a:0rad;background:radial-gradient(circle,rgba(24,34,62,.18) 30%,rgba(12,17,34,.62) 68%,rgba(70,120,190,.28));border:2px solid var(--trim);box-shadow:0 0 0 4px rgba(8,11,28,.34),inset 0 0 0 4px rgba(201,162,76,.22),inset 0 0 24px rgba(0,0,0,.4)}
+#stick svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,231,172,.75);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stick svg circle{stroke:rgba(150,190,235,.3);stroke-width:1}
+#stick::after{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(from calc(var(--a) - 45deg),transparent 0deg,rgba(100,200,255,.95) 45deg,transparent 90deg,transparent 360deg);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);opacity:0;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
+#hud #stick.on::after{opacity:1}
+#hud #stick i{z-index:1;background:radial-gradient(circle at 38% 32%,#8fb6e8,#2c4a7c 52%,#111c36);box-shadow:0 0 0 2px var(--trim),0 0 16px rgba(90,180,255,.55),0 4px 12px rgba(0,0,0,.5)}
+
+/* ---------- Attack and skills ---------- */
+#hud .pb.main{background:radial-gradient(circle at 40% 30%,#7ba3d6,#2d4a78 52%,#101b36);border:3px solid #e8c673;box-shadow:0 0 0 2px #141b30,0 0 0 5px rgba(201,162,76,.6),0 0 18px rgba(80,160,255,.4),0 8px 20px rgba(0,0,0,.5)}
+#hud .pb.main svg{width:56%;height:56%;color:#eaf4ff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+#hud .pb.skill{box-shadow:0 0 0 1px #6b4f16,0 0 0 4px rgba(12,16,32,.75),0 0 0 5px rgba(201,162,76,.5),0 8px 16px rgba(0,0,0,.45)}
+
+/* ---------- Room for it all ---------- */
+#hud #fps{left:calc(8px + var(--sl));top:calc(112px + var(--st));bottom:auto;transform:none}
+#hud #watchBar{top:calc(46px + var(--st))}
+#hud #tools .rb{position:relative;inset:auto;transform:none}
+#hud #tools .rb::before,#hud #tools .rb::after{border-radius:50%}
+#hud #score .hex{background:linear-gradient(180deg,#283048,#0d1120)}
+#hud.watching #cmdBtn,#hud.watching #cartBtn{display:none}
+
+/* ---------- The end of a match ---------- */
+#hud.ending>:not(#finale){opacity:0;pointer-events:none;transition:opacity .3s var(--out)}
+#finale{--hue:#ffd75e;--deep:#7a4a08;position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;pointer-events:auto;background:radial-gradient(ellipse at 50% 46%,rgba(30,44,96,.3),rgba(4,7,20,.78));animation:fin-fade .3s var(--out) both}
+#finale.lose{--hue:#ff6b54;--deep:#5c0d0a;background:radial-gradient(ellipse at 50% 46%,rgba(70,12,16,.35),rgba(10,3,6,.82))}
+#finale.out{opacity:0;transition:opacity .3s var(--out)}
+#finale>*{position:relative;z-index:1;pointer-events:none}
+#finale .rays{position:absolute;z-index:0;left:50%;top:46%;width:150vmax;height:150vmax;margin:-75vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--hue) 0deg 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 42%);mask:radial-gradient(circle,#000 0,transparent 42%);opacity:.32;animation:fin-turn 4s var(--out) both}
+#finale.lose .rays{opacity:.16}
+#finale .flash{position:absolute;z-index:2;inset:0;background:#fff;opacity:0;animation:fin-flash .5s var(--out)}
+#finale .crest{width:min(96px,22vh);height:min(96px,22vh);fill:var(--hue);stroke:var(--deep);stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 16px var(--hue)) drop-shadow(0 6px 8px rgba(0,0,0,.6));animation:fin-crest .3s var(--out) .1s both}
+#finale .crest .b{fill:#e8a93a}#finale .crest .c{fill:#7fd0ff}
+#finale h2{margin:0;display:flex;font:900 min(54px,13vh)/1 Cinzel,serif;letter-spacing:.08em;color:var(--hue);filter:drop-shadow(0 3px 0 var(--deep)) drop-shadow(0 0 18px var(--hue))}
+#finale h2 span{display:inline-block;animation:fin-letter .3s var(--out) both;animation-delay:calc(200ms + var(--i) * 45ms)}
+#finale p{margin:0;padding:8px 48px;font:700 11px Figtree,sans-serif;color:#fff;letter-spacing:.06em;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 25% 75%,transparent);border-top:1px solid;border-image:linear-gradient(90deg,transparent,var(--hue),transparent) 1;animation:fin-rise .3s var(--out) .55s both}
+#finale small{margin-top:16px;font:600 9px Figtree,sans-serif;color:rgba(255,255,255,.7);animation:fin-fade .3s var(--out) 1s both}
+#finale .mote{position:absolute;z-index:0;left:var(--x);bottom:-8px;width:var(--s);height:var(--s);border-radius:50%;background:var(--hue);box-shadow:0 0 8px var(--hue);opacity:0;animation:fin-up 2.4s var(--out) var(--d) both}
+#finale.lose .mote{bottom:auto;top:-8px;animation-name:fin-down}
+@keyframes fin-fade{from{opacity:0}}
+@keyframes fin-turn{from{transform:rotate(-30deg) scale(.4)}to{transform:rotate(20deg) scale(1)}}
+@keyframes fin-flash{from{opacity:.85}to{opacity:0}}
+@keyframes fin-crest{from{opacity:0;transform:scale(2.4) rotate(-8deg)}}
+@keyframes fin-letter{from{opacity:0;transform:translateY(-16px) scale(2)}}
+@keyframes fin-rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes fin-up{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--w),-90vh)}}
+@keyframes fin-down{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--w),90vh)}}
+@media (prefers-reduced-motion:reduce){#finale .rays,#finale .mote,#finale .flash{display:none}}
+
+/* Smaller buttons, but the same room for a thumb. */
+.pb::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+#hud #tools .rb::after,#hud #cartBtn::after{content:"";position:absolute;inset:-4px}
+#hud #map{width:96px;height:96px}

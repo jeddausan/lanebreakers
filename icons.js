@@ -27,5 +27,6 @@ const ICONS = {
   flag: f('M5 2h2v1c4-2 7 2 13 0v10c-6 2-9-2-13 0v9H5z'), list: f('M3 4h18v3H3zM3 10.500h18v3H3zM3 17h18v3H3z'), gear: f('M10 1h4l.6 3 2 .9 2.600-1.700 2.800 2.800-1.700 2.600.9 2 3 .6v4l-3 .6-.9 2 1.700 2.600-2.800 2.800-2.600-1.700-2 .9-.6 3h-4l-.6-3-2-.9-2.600 1.700-2.800-2.800 1.700-2.600-.9-2-3-.6v-4l3-.6.9-2L2 6.400l2.800-2.800 2.600 1.700 2-.9zM12 8a4 4 0 100 8 4 4 0 000-8z'),
   close: s('M5 5l14 14M19 5L5 19', 3), retreat: f('M11 4L2 12l9 8v-5h11V9H11z'), gather: f('M12 9a3 3 0 100 6 3 3 0 000-6z') + s('M12 1v5M12 18v5M1 12h5M18 12h5', 2.6), check: s('M4 12l6 6L20 6', 3)
 };
+Object.assign(ICONS, { sound: f('M4 9h4l6-5v16l-6-5H4z') + s('M17 8a6 6 0 010 8M19.5 5a10 10 0 010 14', 2), mute: f('M4 9h4l6-5v16l-6-5H4z') + s('M17 9l5 6M22 9l-5 6', 2.2), chev: s('M5 9l7 7 7-7', 3), cart: s('M2 4h3l2.6 11h11l2.4-8H6', 2.2) + f('M9 17.5a2 2 0 100 4 2 2 0 000-4zM17 17.5a2 2 0 100 4 2 2 0 000-4z') });
 const icon = k => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[k] || ICONS.gem}</svg>`;
 globalThis.icon = icon;
