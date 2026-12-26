@@ -132,6 +132,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert.strictEqual(await items(), had + 1, 'the suggested item can be bought while moving');
     assert(await game.evaluate(() => Math.hypot(LB.G.input.mx, LB.G.input.my) > .9), 'the hero keeps walking while the other finger taps');
     await fingers('touchEnd', []);
+    /* Dragging empty screen looks around, and letting go comes back. The phone is upright here: game (x, y) is phone (390 - y, x). */
+    const view = () => game.evaluate(() => LB.View.focus), far = async () => { const [v, h] = [await view(), await game.evaluate(() => ({ x: LB.G.me.x, y: LB.G.me.y }))]; return Math.hypot(v.x - h.x, v.y - h.y); };
+    await phone.waitForTimeout(900);
+    await fingers('touchStart', [{ x: 240, y: 500, id: 0 }]); for (let i = 1; i <= 6; i++) { await fingers('touchMove', [{ x: 240 + i * 10, y: 500 + i * 25, id: 0 }]); await phone.waitForTimeout(90); } await phone.waitForTimeout(900);
+    assert(await far() > 4, 'dragging empty screen moves the view, got ' + await far());
+    await fingers('touchEnd', []); await phone.waitForTimeout(1500);
+    assert(await far() < 3, 'the view returns to the hero, got ' + await far());
     await game.evaluate(() => { LB.G.me.gold = 3000; LB.openShop(); }); await phone.waitForTimeout(600);
     const scrolled = () => game.evaluate(() => document.querySelector('#sheet .body').scrollTop);
     await touch('touchStart', 120, 700); for (let i = 1; i <= 8; i++) { await touch('touchMove', 120 + i * 15, 700); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);

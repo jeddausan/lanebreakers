@@ -62,6 +62,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Buttons on the match screen must work while the joystick is held: a second finger sends no `click`, so `ui.js` makes one. Test taps with two fingers.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
 - Menus open from the button that was tapped.
+- The camera looks around by dragging the minimap or any empty part of the match screen (not the joystick zone), and returns on release.
 
 ## Ideas for next steps
 1. Test on a real phone and tune joystick size, camera distance and frame rate.
