@@ -73,8 +73,18 @@ const VFX = (() => {
   function attack(K, u, x, y, a, rig) {
     const c = color(u.hero), fx = Math.cos(a), fy = Math.sin(a), E = FXKit.emit;
     if (!rig.ranged) {
-      u.swing = !u.swing; FXKit.slash(x, y, 1.6, a, rig.big ? 3 : 2.4, c, .24, { arc: 2.3, reverse: u.swing, tilt: u.swing ? .35 : -.35 });
-      E(x + fx * 1.8, y + fy * 1.8, 1.3, { n: 6, c: 0xfff0d0, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1.6, speed: 8, up: 2, grav: -8, size: .9, life: .28 });
+      u.swing = !u.swing; u.blow = ((u.blow || 0) + 1) % 3; const heavy = !u.blow, big = heavy ? 1.3 : 1, sw = u.swing, ahead = r => [x + fx * r, y + fy * r];
+      const cut = (z, r, col, dur, o) => FXKit.slash(x, y, z, a, r * big, col, dur, o);
+      const [hx, hy] = ahead(2);
+      switch (u.hero) {
+        case 'gorrun': cut(1.5, 3.1, c, .28, { arc: 2.1, width: .55, reverse: sw, tilt: sw ? .6 : -.6 }); K.decal('shock', c, hx, hy, 3.4 * big, 3.4 * big, 0, .3, { from: .2 }); E(hx, hy, .2, { dust: 1, shape: 'smoke', n: 5, c: 0xbca788, mode: 'ring', radius: .3, speed: 4, drag: 3, size: 1.3, grow: 1.7, life: .45, alpha: .55 }); FXKit.rocks(hx, hy, heavy ? 7 : 3, 3.4, 0x8c7a63, .17); if (heavy) { K.decal('fissure', c, hx, hy, 3.6, 3.6, a, .6, { hold: 1 }); K.shake(.18, x, y); } break;
+        case 'drexa': cut(1.6, 3, c, .26, { arc: 3.1, width: .5, reverse: sw, tilt: sw ? .3 : -.3 }); cut(1.45, 2.3, 0xffd9a0, .2, { arc: 2.6, reverse: sw, tilt: sw ? .3 : -.3 }); E(hx, hy, 1.3, { n: heavy ? 18 : 9, c: 0xffe0a0, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 2, speed: 10, up: 3, grav: -10, size: 1, life: .3 }); if (heavy) K.shake(.14, x, y); break;
+        case 'tavrik': { const [ex, ey] = ahead(3.4 * big); K.streak(x + fx, y + fy, ex, ey, c, .55 * big, .18, 1.5); cut(1.3, 2.6, c, .24, { arc: 1.7, reverse: sw }); E(hx, hy, 1.2, { n: heavy ? 16 : 8, c: 0xffffff, c2: c, mode: 'cone', dir: a, arc: 1.2, speed: 8, up: 3, grav: -13, size: .55, life: .35 }); break; }
+        case 'sable': cut(1.7, 2.4, c, .17, { arc: 2.2, width: .28, tilt: .85 }); FXKit.later(.07, () => cut(1.5, 2.4, 0xe8dcff, .17, { arc: 2.2, width: .28, tilt: -.85, reverse: 1 })); E(hx, hy, 1.4, { n: 8, c: 0xe8dcff, c2: c, shape: 'spark', speed: 7, up: 2, grav: -6, size: .9, life: .25 }); if (heavy) E(hx, hy, 1, { dust: 1, shape: 'smoke', n: 5, c: 0x241640, speed: 2, up: 1, size: 1.6, grow: 1.7, life: .5, alpha: .6 }); break;
+        case 'kiri': cut(1.5, 2.5, c, .2, { arc: 2.6, width: .34, reverse: sw, tilt: sw ? .5 : -.5 }); cut(.9, 2.9, 0xffffff, .18, { arc: 1.8, width: .18, reverse: !sw }); E(hx, hy, 1, { n: heavy ? 12 : 6, c, c2: 0x2a7a50, shape: 'leaf', speed: 4, up: 3, grav: -5, size: .5, life: .5 }); break;
+        default: cut(1.6, rig.big ? 3 : 2.4, c, .24, { arc: 2.3, reverse: sw, tilt: sw ? .35 : -.35 });
+      }
+      E(x + fx * 1.8, y + fy * 1.8, 1.3, { n: heavy ? 10 : 5, c: 0xfff0d0, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1.6, speed: 8, up: 2, grav: -8, size: .9, life: .28 });
     } else {
       const X = x + fx * 1.2, Y = y + fy * 1.2; K.spark(X, Y, 2.2, c, rig.two ? 2.2 : 1.7, .12); K.spark(X, Y, 2.2, 0xffffff, .9, .08); K.light(X, Y, c, 1.4, .14);
       E(X, Y, 2.1, { n: 7, c: 0xffffff, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1, speed: 9, drag: 4, up: .6, size: .9, life: .22 });
