@@ -13,12 +13,17 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Phone play: GitHub Pages serves the repo root (`.nojekyll`, no build) at https://jeddausan.github.io/lanebreakers/ once switched on in the repo settings.
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
 
-## Files (plain scripts, loaded in this order)
+## Files (plain scripts, load order is in index.html)
 - `data.js`   heroes, skills, battle spells, items. Skills are small `cast(g, h, aim, level)` functions.
 - `sim.js`    the match engine: map, walls, pathfinding, combat, buffs, gold, XP, waves, camps, bosses, vision. Fixed 30 steps a second, no DOM.
 - `ai.js`     bot decisions (`think`) and the team plan (`plan`). Adds methods to `Game`.
 - `icons.js`  24 x 24 SVG icons.
-- `models.js` 3D models built from primitive shapes, plus `poseRig` for hero animation.
+- `art.js`    painted tile art for every ability, battle spell and item, keyed by ability name, spell name or item id.
+- `gfx.js`    lighting, the shared surface material, shadows, glow and colour pass, graphics tiers.
+- `models.js` shape builder, minions, monsters and buildings.
+- `terrain.js` ground, river, trees, rocks and grass.
+- `heroes.js` the ten hero models (`HERO_MODELS`), `heroRig` and `poseRig`.
+- `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
 - `ui.js`     hero select, touch pad, keyboard, shop, scoreboard, sound, main loop. `window.LB` is a debug handle.
 
@@ -26,7 +31,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Works: hero select, 7 battle spells, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
-- Menu > Controls and view: joystick size, camera distance, frame rate readout (saved on the device).
+- Menu > Controls and view: joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes, portrait and landscape. NOT yet tested on a real phone.
 - Not built: online multiplayer (all other players are bots), accounts, skins, saved match history, music.
 
@@ -40,4 +45,4 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 1. Test on a real phone and tune joystick size, camera distance and frame rate.
 2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
    For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
-3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in models.js. The draft in `sim.js` assumes exactly two heroes per position.
+3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. The draft in `sim.js` assumes exactly two heroes per position.

@@ -131,6 +131,16 @@ h1,h2,h3,b,.btn,#score,#shopBtn{font-weight:800;letter-spacing:.01em}
 .pb.sm svg:not(.art){width:20px;height:20px}
 @media (orientation:portrait){#score{left:calc(50% + 12px);top:calc(56px + var(--st))}#fps{top:calc(120px + var(--st))}}
 @media (orientation:landscape) and (max-height:560px){#cmdBtn{left:calc(132px + var(--sl));top:calc(56px + var(--st))}#quick{top:calc(56px + var(--st));right:calc(8px + var(--sr))}}
+/* No boxes behind the top buttons or the gold, and quieter text */
+#hud .rb,#hud #shopBtn{background:none;box-shadow:none;border-radius:0}
+#hud .rb svg,#hud #shopBtn svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
+#hud #shopBtn{color:#ffe09a;font-size:15px;justify-content:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}
+body{font-size:14px}h1{font-size:20px}#who h2{font-size:clamp(32px,8vw,48px)}@media (min-width:640px) and (orientation:landscape),(min-width:900px){#who h2{font-size:clamp(32px,4.5vw,52px)}}#hRole,#hTitle{font-size:13px}
+#kitTxt{font-size:13px}#kitTxt b{font-size:15px}.btn{font-size:15px}#play{font-size:18px}#setup .btn,#diff button{font-size:13px}#roster span{font-size:11px}
+#sheet>header h3{font-size:19px}.how{font-size:14px}.how h3{font-size:16px}.item b{font-size:14px}.item small{font-size:12px}.item .btn{font-size:14px}.tabs button{font-size:13px}.note{font-size:12px}
+.opt b{font-size:14px}.opt small{font-size:12px}.row{font-size:13px}.row small{font-size:11px}.team h4{font-size:15px}.result b{font-size:36px}
+#score b{font-size:18px;line-height:24px}#clock{font-size:13px}#kda{font-size:11px;line-height:14px}#fps{font-size:11px;line-height:20px}
+.say{font-size:15px}.say.sm{font-size:12px}#coach{font-size:13px}#dead b{font-size:24px}
 @keyframes pop{from{opacity:0;transform:scale(.7)}}@keyframes rise{from{opacity:0;transform:translateY(16px)}}@keyframes fade{from{opacity:0}}
 #banner .say{transform-origin:50% 0}#coach,#quick{animation-name:fade}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
