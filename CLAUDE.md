@@ -55,7 +55,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Not built: online multiplayer, accounts.
 
 ## Interface rules (from Jed)
-- Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.
+- Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Android turns the screen itself (`wide.js`); iPhones cannot, so the frame stays. `wide.js` also passes the safe areas into the frame, with a minimum for rounded corners. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
 - No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
 - Text and buttons are small.
