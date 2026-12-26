@@ -9,7 +9,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
   await new Promise(ok => server.listen(0, ok)); const url = `http://localhost:${server.address().port}/`;
   const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), errors = [];
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 } }), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
     await page.route('**/fonts.g*/**', r => r.abort());
@@ -19,11 +19,11 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     const shut = () => page.click('#shut');
     const box = sel => page.locator(sel).boundingBox();
     const dragStick = async () => {
-      await page.mouse.move(100, 640); await page.mouse.down(); const b = await box('#stick');
-      await page.mouse.move(300, 640); const len = await page.evaluate(() => Math.hypot(LB.G.input.mx, LB.G.input.my)); const nub = await box('#stick i'); await page.mouse.up();
+      await page.mouse.move(100, 290); await page.mouse.down(); const b = await box('#stick');
+      await page.mouse.move(300, 290); const len = await page.evaluate(() => Math.hypot(LB.G.input.mx, LB.G.input.my)); const nub = await box('#stick i'); await page.mouse.up();
       return { b, len, travel: nub.x + nub.width / 2 - (b.x + b.width / 2) };
     };
-    const camHeight = () => page.evaluate(() => { const a = LB.View.groundAt(195, 100), b = LB.View.groundAt(195, 700); return a.y - b.y; });
+    const camHeight = () => page.evaluate(() => { const a = LB.View.groundAt(422, 80), b = LB.View.groundAt(422, 310); return a.y - b.y; });
     const shot = async name => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
 
     await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await start();
@@ -33,28 +33,28 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
 
     await openSettings(); const t0 = await page.evaluate(() => LB.G.t); await page.waitForTimeout(600);
     assert.strictEqual(await page.evaluate(() => LB.G.t), t0, 'paused while the sheet is open');
-    await choose('stick', 160); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-portrait');
+    await choose('stick', 160); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-landscape');
     assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="160"]', 'aria-checked'), 'true');
     for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 48, 'choices are 48px tall');
     await shut(); await page.waitForTimeout(1500);
 
     const s = await dragStick();
     assert.strictEqual(Math.round(s.b.width), 160, 'large joystick');
-    assert(Math.abs(s.b.x + 80 - 100) < 1 && Math.abs(s.b.y + 80 - 640) < 1, 'centred under the thumb');
+    assert(Math.abs(s.b.x + 80 - 100) < 1 && Math.abs(s.b.y + 80 - 290) < 1, 'centred under the thumb');
     assert(Math.abs(s.len - 1) < .01, 'full drag moves at full speed');
     assert(Math.abs(s.travel - 65) < 2, 'travel scales with size, got ' + s.travel);
     assert(await camHeight() > normalSpan * 1.12, 'far camera sees more ground');
     assert(/^\d+ fps/.test(await page.textContent('#fps')), 'frame rate text');
-    await shot('match-portrait');
-    /* Nothing in the top bar may sit on anything else, portrait or landscape. */
-    for (const [w, h] of [[390, 844], [360, 800], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
-      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', ...['Blink'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
-      for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, `${a} overlaps ${c} at ${w}x${h}`); } }
-    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
+    await shot('match-landscape');
+    /* No button or readout may sit on another, on short and wide phones alike. */
     const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-    for (const width of [390, 360]) { await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(700); const f = await box('#fps'); for (const c of ['#map', '#tools', '#shopBtn', '#quick', '#score', '#cmdBtn']) { const b = await box(c); if (b) assert(apart(f, b), `frame rate covers ${c} at ${width}px`); } }
-    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(800); await shot('match-landscape');
-    await openSettings(); await shot('settings-landscape'); await shut(); await page.setViewportSize({ width: 390, height: 844 });
+    for (const [w, h] of [[667, 375], [740, 360], [844, 390], [932, 430]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
+      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', '#fps', '#stick', ...['Blink', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
+      for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(apart(p, q), `${a} overlaps ${c} at ${w}x${h}`); } }
+    const mid = await box('.pb[aria-label="Recall to base"]'), spellB = await box('.pb[aria-label="Blink"]');
+    assert(Math.abs((mid.x + spellB.x + spellB.width) / 2 - 932 / 2) < 2 && spellB.y + spellB.height > 430 - 24, 'recall and spell sit at the bottom middle');
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
+    await openSettings(); await shut();
 
     await page.reload(); await start();
     assert.strictEqual(Math.round((await box('#stick')).width), 160, 'joystick kept after reload');
@@ -66,6 +66,41 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert.strictEqual(Math.round((await box('#stick')).width), 128, 'junk joystick value');
     assert.strictEqual(await page.evaluate(() => LB.View.zoom), 1, 'junk camera value');
     assert(await page.locator('#fps').isHidden(), 'junk frame rate value');
+
+    /* Landscape only: a phone held upright still gets a landscape game, drawn sideways, and touches follow it. */
+    await page.close(); // two 3D matches at once starve each other in the software renderer
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
+    await phone.route('**/fonts.g*/**', r => r.abort());
+    await phone.goto(url); await phone.waitForSelector('iframe');
+    assert.strictEqual(await phone.locator('#app').count(), 0, 'the game loads once, inside the frame');
+    const game = phone.frames().find(f => f !== phone.mainFrame());
+    await game.waitForSelector('#load.off', { state: 'attached', timeout: 60000 });
+    assert.deepStrictEqual(await game.evaluate(() => [innerWidth, innerHeight]), [844, 390], 'landscape inside an upright phone');
+    await game.evaluate(() => { LB.skipCoach(); LB.begin(); }); await game.waitForSelector('#hud:not([hidden])', { timeout: 60000 }); await phone.waitForTimeout(800);
+    const cdp = await phone.context().newCDPSession(phone), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+    /* The game's left edge is at the top of the phone, and its "right" is down the phone. */
+    await touch('touchStart', 100, 120); await touch('touchMove', 100, 220); await phone.waitForTimeout(600);
+    const right = await game.evaluate(() => [LB.G.input.mx, LB.G.input.my]); await touch('touchMove', 20, 120); await phone.waitForTimeout(600);
+    const down = await game.evaluate(() => [LB.G.input.mx, LB.G.input.my]); await touch('touchEnd');
+    assert(right[0] > .99 && Math.abs(right[1]) < .01, 'dragging down the phone walks right, got ' + right);
+    assert(down[1] < -.99 && Math.abs(down[0]) < .01, 'dragging left on the phone walks down, got ' + down);
+    if (shots) await phone.screenshot({ path: path.join(shots, 'upright-phone.png') });
+    await game.evaluate(() => { LB.G.me.gold = 3000; LB.openShop(); }); await phone.waitForTimeout(600);
+    const scrolled = () => game.evaluate(() => document.querySelector('#sheet .body').scrollTop);
+    await touch('touchStart', 110, 420); for (let i = 1; i <= 8; i++) { await touch('touchMove', 110 + i * 15, 420); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
+    assert(await scrolled() > 40, 'the shop scrolls with a swipe along the game, got ' + await scrolled());
+    await phone.setViewportSize({ width: 844, height: 390 }); await phone.waitForTimeout(600);
+    assert.deepStrictEqual(await game.evaluate(() => [innerWidth, innerHeight]), [844, 390], 'turning the phone keeps the same screen');
+    assert.strictEqual(await phone.locator('iframe').evaluate(f => getComputedStyle(f).transform), 'none', 'no turn needed once the phone is sideways');
+
+    const tablet = await browser.newPage({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+    await tablet.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
+    await tablet.route('**/fonts.g*/**', r => r.abort());
+    await tablet.goto(url); await tablet.waitForTimeout(1000);
+    assert.strictEqual(await tablet.locator('#app').count(), 1, 'a tablet is not turned');
+    assert(!tablet.url().includes('wide.html'), 'a tablet stays on the game page');
 
     assert.deepStrictEqual(errors, []);
     console.log('ui test passed');

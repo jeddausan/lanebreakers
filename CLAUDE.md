@@ -34,10 +34,11 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
 - Menu > Controls and view: joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
-- Tested in desktop Chrome at phone sizes, portrait and landscape. NOT yet tested on a real phone.
+- Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Not built: online multiplayer (all other players are bots), accounts, skins, saved match history, music.
 
 ## Interface rules (from Jed)
+- Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
 - Buttons are 48px tall with 8px between them. In the match HUD they are smaller: 40px tools, 72px attack, 52px skills.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
