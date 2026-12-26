@@ -1,0 +1,38 @@
+{
+  "stages": [
+    "Not Started",
+    "Concept Analyzed",
+    "Modeling In Progress",
+    "Geometry Complete",
+    "Materials Complete",
+    "Rigging Complete",
+    "Animation Verified",
+    "Visual QA",
+    "Approved",
+    "Integrated"
+  ],
+  "qa": [
+    "face",
+    "hair",
+    "proportions",
+    "clothing",
+    "equipment",
+    "weapons",
+    "materials",
+    "colours",
+    "overall"
+  ],
+  "champions": [
+    "gorrun",
+    "liora",
+    "drexa",
+    "tavrik",
+    "sable",
+    "kiri",
+    "ignara",
+    "nivara",
+    "rafe",
+    "wrenna",
+    "tallow"
+  ]
+}

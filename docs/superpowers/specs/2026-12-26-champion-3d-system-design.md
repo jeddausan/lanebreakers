@@ -1,6 +1,8 @@
 # Champion 3D production system: audit and plan
 
-Status: **proposed, not approved**. No champion asset or game code changes until Jed approves.
+Status: Jed's production brief of 2026-12-26 asked for the infrastructure (done: `assets/champions/`, `dev/`, `tools/`,
+`test/championtest.js`) and for **Tavrik** as the pilot, replacing Drexa below. No champion model exists yet; the game still
+uses the built-in ones. Current layout and workflow: `assets/champions/README.md`.
 
 ## Goal
 Each champion is its own 3D model that matches its concept sheet, loaded from its own folder, with the game's

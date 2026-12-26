@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../"><!-- the game's scripts load their art relative to the repo root -->
+<title>Lanebreakers champion production</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:24px;background:#10142a;color:#eee6d2;font:14px/1.4 Figtree,system-ui,sans-serif}
+  h1,h2{margin:0 0 8px;font-family:Cinzel,serif} a{color:#e2be6e}
+  table{width:100%;border-collapse:collapse;margin-bottom:24px} th,td{text-align:left;padding:8px;border-bottom:1px solid #2b3358;vertical-align:middle}
+  td img{width:48px;height:48px;border-radius:8px;display:block} tbody tr{cursor:pointer} tbody tr[aria-selected=true]{background:#1d2547}
+  #detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+  #detail img{max-width:100%;border-radius:16px;display:block} canvas{width:100%;aspect-ratio:1;border-radius:16px;background:#2a3152;touch-action:none;cursor:grab}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  button{height:48px;padding:0 16px;border-radius:16px;border:1px solid #e2be6e;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.7,.5,1)}
+  button:active{transform:scale(.96)} button[aria-pressed=true]{background:#e2be6e;color:#10142a}
+  .refs{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start} .refs img{max-height:240px}
+</style>
+</head>
+<body>
+<h1>Champion production</h1>
+<table><thead><tr><th></th><th>Champion</th><th>Class</th><th>Status</th><th>Missing</th><th>QA passed</th><th>Updated</th><th>Approved by</th></tr></thead><tbody id="list"></tbody></table>
+<div id="detail"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="gfx.js"></script>
+<script src="models.js"></script>
+<script src="heroes.js"></script>
+<script src="dev/champions.js"></script>
+</body>
+</html>

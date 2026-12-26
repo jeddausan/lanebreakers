@@ -1,0 +1,53 @@
+{
+  "id": "wrenna",
+  "name": "Wrenna",
+  "title": "Never missed twice",
+  "class": "Marksman",
+  "position": "bot",
+  "status": "Not Started",
+  "updated": "2026-12-26",
+  "concept": "concept/sheet.jpg",
+  "references": {
+    "front": null,
+    "side": null,
+    "back": null,
+    "face": null,
+    "weapon": null,
+    "gameplay": null
+  },
+  "currentModel": {
+    "kind": "built-in shapes",
+    "source": "heroes.js HERO_MODELS.wrenna"
+  },
+  "model": null,
+  "textures": [],
+  "gameArt": [
+    "../../../art/wrenna.webp",
+    "../../../art/wrenna-face.webp",
+    "../../../art/wrenna-skin.webp"
+  ],
+  "animations": {
+    "source": "built-in (heroes.js poseRig)",
+    "clips": []
+  },
+  "weapons": [],
+  "renders": [],
+  "budget": {
+    "triangles": 15000,
+    "textureSize": 1024,
+    "primitives": 3,
+    "bytes": 1500000
+  },
+  "qa": {
+    "face": "pending",
+    "hair": "pending",
+    "proportions": "pending",
+    "clothing": "pending",
+    "equipment": "pending",
+    "weapons": "pending",
+    "materials": "pending",
+    "colours": "pending",
+    "overall": "pending"
+  },
+  "approvedBy": null
+}

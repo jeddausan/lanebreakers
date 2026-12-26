@@ -1,0 +1,64 @@
+{
+  "id": "tavrik",
+  "name": "Tavrik",
+  "title": "Harpooner of the cold coast",
+  "class": "Fighter",
+  "position": "top",
+  "status": "Concept Analyzed",
+  "updated": "2026-12-26",
+  "concept": "concept/sheet.jpg",
+  "references": {
+    "front": "references/front.png",
+    "side": "references/side.png",
+    "back": null,
+    "face": "references/face.png",
+    "weapon": "references/weapon.png",
+    "gameplay": "references/gameplay.png",
+    "full": "references/full.png"
+  },
+  "currentModel": {
+    "kind": "built-in shapes",
+    "source": "heroes.js HERO_MODELS.tavrik"
+  },
+  "model": null,
+  "textures": [],
+  "gameArt": [
+    "../../../art/tavrik.webp",
+    "../../../art/tavrik-face.webp",
+    "../../../art/tavrik-skin.webp"
+  ],
+  "animations": {
+    "source": "built-in (heroes.js poseRig)",
+    "clips": []
+  },
+  "weapons": [
+    {
+      "name": "Barbed Coast Harpoon",
+      "reference": "references/weapon.png",
+      "model": null,
+      "hand": "right"
+    }
+  ],
+  "renders": [
+    "renders/compare.jpg"
+  ],
+  "budget": {
+    "triangles": 15000,
+    "textureSize": 1024,
+    "primitives": 3,
+    "bytes": 1500000
+  },
+  "qa": {
+    "face": "fail",
+    "hair": "fail",
+    "proportions": "fail",
+    "clothing": "fail",
+    "equipment": "fail",
+    "weapons": "fail",
+    "materials": "fail",
+    "colours": "pass",
+    "overall": "fail"
+  },
+  "approvedBy": null,
+  "qaOf": "current built-in model, see qa.md"
+}
