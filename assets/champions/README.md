@@ -19,24 +19,14 @@ champion's references, assets, budget, status and visual QA. Nothing here is loa
 
 `Approved` and `Integrated` need a model file, every QA line at `pass` and `approvedBy` filled in. The test enforces it.
 
-## Making a champion's model (needs an outside tool)
-Claude Code cannot sculpt a model of this quality by writing code. The mesh has to come from an image-to-3D
-service (Meshy, Tripo or similar) or a 3D artist. Menu names differ between services.
+## Making a champion's model
+Free and on this computer: follow `tools/sculpt/README.md` (Tavrik was made this way from his front view). It needs a clear
+front view in a relaxed pose with empty hands. A drawn back view and larger pictures would improve every model; in Gemini:
 
-1. **Make larger views.** The views on the sheets are about 120 x 365 pixels, too small for a good model, and
-   none shows the back. In Gemini, attach the sheet and ask:
-   > Using the attached character sheet, draw the SAME character, unchanged, as a 3D modelling reference:
-   > full body front, left side, back and right side, each as its own large image, A-pose with arms 30 degrees
-   > from the body, legs slightly apart, no weapon in the hands, no base, no shadow, plain white background,
-   > flat even light. Then a large straight-on face, and the weapon alone from the side.
+> Using the attached character sheet, draw the SAME character, unchanged, as a 3D modelling reference: full body front,
+> left side, back and right side, each as its own large image, A-pose with arms 30 degrees from the body, legs slightly
+> apart, no weapon in the hands, no base, no shadow, plain white background, flat even light. Then a large straight-on
+> face, and the weapon alone from the side.
 
-   Check the answers against the sheet before using them; redo any that changed the design.
-2. **Generate the body** from front, side and back together (multi-view). Ask for A-pose or T-pose, PBR
-   textures, and about 15,000 triangles (use the service's remesh setting).
-3. **Rig it** with the service's humanoid auto-rig. Export **GLB**.
-4. **Generate the weapon separately** from its own picture. Export GLB.
-5. Read the service's licence for your plan before using the files in the game.
-6. Send the files, or commit them as `<id>/model/<id>.glb` and `<id>/weapons/<name>.glb`.
-
-Then: `node tools/check-model.js <id>`, the loader is fitted to the real file, review renders are compared with
-the sheet, and Jed signs it off.
+Then: `node tools/check-model.js <id>`, compare with the sheet, write `qa.md`, and Jed signs it off.
+A model made elsewhere works too: read the service's licence first and save it as `<id>/model/<id>.glb`.

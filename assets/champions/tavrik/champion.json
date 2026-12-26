@@ -4,7 +4,7 @@
   "title": "Harpooner of the cold coast",
   "class": "Fighter",
   "position": "top",
-  "status": "Concept Analyzed",
+  "status": "Visual QA",
   "updated": "2026-12-26",
   "concept": "concept/sheet.jpg",
   "references": {
@@ -20,7 +20,7 @@
     "kind": "built-in shapes",
     "source": "heroes.js HERO_MODELS.tavrik"
   },
-  "model": null,
+  "model": "model/tavrik.glb",
   "textures": [],
   "gameArt": [
     "../../../art/tavrik.webp",
@@ -35,11 +35,13 @@
     {
       "name": "Barbed Coast Harpoon",
       "reference": "references/weapon.png",
-      "model": null,
+      "model": "weapons/barbed-coast-harpoon.glb",
       "hand": "right"
     }
   ],
   "renders": [
+    "renders/model-compare.jpg",
+    "renders/model-poses.jpg",
     "renders/compare.jpg"
   ],
   "budget": {
@@ -49,16 +51,16 @@
     "bytes": 1500000
   },
   "qa": {
-    "face": "fail",
+    "face": "pass",
     "hair": "fail",
-    "proportions": "fail",
-    "clothing": "fail",
+    "proportions": "pass",
+    "clothing": "pass",
     "equipment": "fail",
-    "weapons": "fail",
-    "materials": "fail",
+    "weapons": "pass",
+    "materials": "pass",
     "colours": "pass",
-    "overall": "fail"
+    "overall": "pass"
   },
   "approvedBy": null,
-  "qaOf": "current built-in model, see qa.md"
+  "qaOf": "new sculpted model (model/tavrik.glb), see qa.md; the game still shows the built-in one"
 }

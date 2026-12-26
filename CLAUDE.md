@@ -17,7 +17,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
 
 ## Champion 3D production
-`assets/champions/` holds each champion's concept sheet, references, budget, status and visual QA (see its README). Dashboard at `/dev/champions.html`; `tools/champion-renders.js` and `tools/check-model.js`; run `node test/championtest.js` after changing a record or adding a hero. The game does not load model files yet. Never mark a champion complete without looking at its renders beside the sheet.
+`assets/champions/` holds each champion's concept sheet, references, budget, status and visual QA (see its README). Dashboard at `/dev/champions.html`; `tools/champion-renders.js` and `tools/check-model.js`; run `node test/championtest.js` after changing a record or adding a hero. `tools/sculpt/` makes a rigged GLB from a front view for free (its README has the steps); Tavrik is the first, waiting for Jed's approval. The game does not load model files yet. Never mark a champion complete without looking at its renders beside the sheet.
 
 ## Files (plain scripts, load order is in index.html)
 - `art/`      the painted heroes (made by Jed with Gemini): `<id>.webp` full figure for hero select, `<id>-face.webp` for every portrait. The 3D models in heroes.js follow their colours and weapons, wear the painted face (`<id>-skin.webp`, all but Gorrun), and stand in the painting's pose (`STANCE`). Ink outlines and banded shading come from `GFX.ink` and the `toon` material; Low graphics turns the outlines off.

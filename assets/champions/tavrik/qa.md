@@ -1,4 +1,29 @@
-# Tavrik visual QA: baseline, current built-in model
+# Tavrik visual QA
+
+## New sculpted model, 2026-12-26 (`model/tavrik.glb`)
+
+Compared `renders/model-compare.jpg` with the concept sheet. **Not approved yet: waiting for Jed, and two lines fail.**
+14,600 triangles, one 1024 colour and one 1024 detail map, 12 joints, under 1 MB. The harpoon is separate (2,400 triangles).
+
+| Line | Result | Notes |
+|---|---|---|
+| Face | pass | Brow, nose, cheeks and beard are sculpted; the scowl is the painting's. The eyes are painted, not modelled |
+| Hair | fail | Front and sides match. The back of the head is plain and smeared (no back view exists) |
+| Proportions | pass | Outline overlaps the front view 94% |
+| Clothing | pass | Fur collar, lapels, cuffs, hem, split coat, scarf and notched boot tops are real shapes; toggles are painted on |
+| Equipment | fail | Belt, buckles, strap, right pouch and rope coil are there. The rear pouch in the side view is missing |
+| Weapon | pass | Barbs, hook, rope grip and trailing rope all modelled |
+| Materials | pass | One matt finish; steel on the harpoon is painted, not reflective |
+| Colours | pass | Taken straight from the painting |
+| Overall | pass | Recognisable as the man on the sheet from the front, side and three-quarter views |
+
+Also seen: the hands are open, so the harpoon rests against the palm instead of being gripped; the collar bends oddly when
+both arms go straight up (cast pose). The back is our interpretation.
+
+Movement: `renders/model-poses.jpg` uses the game's own stance, walk, attack and cast. The arms rest about 0.40 rad out
+from the body, so a loader must take that off the arm spread.
+
+## Baseline: the built-in model the game shows now
 
 Compared `renders/compare.jpg` with the concept sheet, 2026-12-26. **Not approved.** These lines are what the new
 model has to fix.

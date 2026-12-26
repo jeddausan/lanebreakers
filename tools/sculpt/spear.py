@@ -1,0 +1,11 @@
+"""spear.py <folder> <high.glb> <weapon.png>: the same picture on both faces"""
+import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0]); from pj import *
+D, hi, wp = sys.argv[1:4]; N = 1024; lo = trimesh.load(D + '/low.glb', force='mesh', process=False); H = trimesh.load(hi, force='mesh'); V, F, UV = np.asarray(lo.vertices), np.asarray(lo.faces), np.asarray(lo.visual.uv); P = np.zeros((N, N, 3), np.float32); on = np.zeros((N, N), bool); T = np.stack([UV[:, 0] * N - .5, (1 - UV[:, 1]) * N - .5], -1)
+for f in F:
+    a, b, c = T[f]; x0, y0 = np.floor(T[f].min(0)).astype(int).clip(0) ; x1, y1 = np.ceil(T[f].max(0)).astype(int).clip(0, N - 1); X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+    if abs(d) < 1e-9: continue
+    v = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; k = (v >= -.03) & (w >= -.03) & (v + w <= 1.03); P[Y[k], X[k]] = np.stack([1 - v - w, v, w], -1)[k] @ V[f]; on[Y[k], X[k]] = True
+a, m = pic(wp); m &= a.min(-1) < 236; p = P[on]; x0, y0, x1, y1 = box(m); lo_, hi_ = H.vertices.min(0), H.vertices.max(0); qx = x0 + (p[:, 0] - lo_[0]) / (hi_[0] - lo_[0]) * (x1 - x0); qy = y1 - (p[:, 1] - lo_[1]) / (hi_[1] - lo_[1]) * (y1 - y0); print('stretch', (x1 - x0) / (hi_[0] - lo_[0]), (y1 - y0) / (hi_[1] - lo_[1]))
+safe = nd.binary_erosion(m, iterations=6); far, idx = nd.distance_transform_edt(~safe, return_indices=True); i, j = qy.astype(int).clip(0, a.shape[0] - 1), qx.astype(int).clip(0, a.shape[1] - 1); print('typical distance from the painted part', np.percentile(far[i, j], [50, 90, 99]))
+yy, xx = np.where(far[i, j] > 0, idx[0][i, j], qy), np.where(far[i, j] > 0, idx[1][i, j], qx); col = np.stack([nd.map_coordinates(a[..., c], [yy, xx], order=1) for c in range(3)], -1); ao = np.asarray(Image.open(D + '/ao.png').convert('L').resize((N, N))).astype(np.float32)[on] / 255; col *= (.65 + .35 * ao[:, None])
+out = np.zeros((N, N, 3), np.float32); out[on] = col; _, idx = nd.distance_transform_edt(~on, return_indices=True); Image.fromarray(out[idx[0], idx[1]].clip(0, 255).astype('uint8')).save(D + '/colour.png')
