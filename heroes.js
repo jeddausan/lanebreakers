@@ -148,11 +148,11 @@ function faceMat(id) {
   const c = m.clone(); c.visible = false; t.users.push(c); return c;
 }
 const MIRROR = { upperR: 'upperL', foreR: 'foreL' };
-function heroRig(id) {
-  const D = _hg[id] || (_hg[id] = (() => {
+function heroRig(id, tint) {
+  const key = tint ? id + tint : id, D = _hg[key] || (_hg[key] = (() => {
     const m = HERO_MODELS[id](), g = {};
-    for (const k of ['pelvis', 'chest', 'head', 'thigh', 'shin', 'upperL', 'upperR', 'foreL', 'foreR', 'held']) if (m[k]) g[k] = build(m[k] === 'mirror' ? mirrorRows(m[MIRROR[k]]) : m[k]);
-    g.cape = (m.cape || []).map(build); return { m, g };
+    for (const k of ['pelvis', 'chest', 'head', 'thigh', 'shin', 'upperL', 'upperR', 'foreL', 'foreR', 'held']) if (m[k]) g[k] = build(m[k] === 'mirror' ? mirrorRows(m[MIRROR[k]]) : m[k], tint);
+    g.cape = (m.cape || []).map(rows => build(rows, tint)); return { m, g };
   })());
   const { m, g } = D, mat = GFX.material(0x9fc4ff, .3, true), ink = GFX.ink(), root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt); tilt.scale.setScalar(m.scale);
   const part = (geo, parent, x = 0, y = 0, z = 0) => { const o = geo ? new THREE.Mesh(geo, mat) : new THREE.Group(); o.position.set(x, y, z); parent.add(o); if (geo) { const line = new THREE.Mesh(smooth(geo), ink); line.userData.ink = 1; o.add(line); } return o; };

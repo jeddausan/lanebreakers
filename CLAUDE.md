@@ -1,6 +1,6 @@
 # Lanebreakers
 
-A 5v5 three-lane MOBA that runs in the browser, started in a Claude chat on 26 December 2026.
+A MOBA (5v5 on three lanes, or 3v3 and 1v1 on the middle lane) that runs in the browser, started in a Claude chat on 26 December 2026.
 The original request: "Create a game like mobile legends, all logic, functionality, starts with 10 Hero",
 with 2 mages, 2 fighters, 2 assassins, 2 marksmen and 2 tank/support.
 Heroes, names, items and art are original. Keep it that way: do not add characters, names or art from Mobile Legends or other games.
@@ -8,7 +8,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 ## Run and test
 - Play: `npx serve .` (or any static server), then open the address. There is no build step.
 - Balance and crash test: `node test/simtest.js 10 1` plays 10 bot matches. Second number is difficulty: 0 easy, 1 normal, 2 hard.
-  It prints winners, match length, and KDA, gold and damage per hero. Run it after any change to data.js, sim.js or ai.js.
+  It prints winners, match length, and KDA, gold and damage per hero. A third number picks the match size (1, 3 or 5).
+- Rules tests (no browser): `node test/modetest.js` for match sizes, Mend and invited allies; `node test/metatest.js` for rewards, shop, quests and the rest of the lobby's saved progress. Run it after any change to data.js, sim.js or ai.js.
 - Interface test: `node test/uitest.js [shotDir]` drives the page in Chromium at phone size (needs Playwright). Offline, set `THREE_JS` to a local three r128 `three.min.js`.
 - Phone play: GitHub Pages serves the repo root (`.nojekyll`, no build) at https://jeddausan.github.io/lanebreakers/ once switched on in the repo settings.
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
@@ -29,21 +30,33 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `heroes.js` the ten hero models (`HERO_MODELS`), `heroRig` and `poseRig`.
 - `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
-- `ui.js`     hero select, touch pad, keyboard, shop, scoreboard, sound, main loop. `window.LB` is a debug handle.
+- `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
+- `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
+- `scene.js`  the painted backdrop of the home screen. `art/lobby.webp`, if added, replaces it.
+- `lobby.js`  the home screen and its panels. `lobby.css` styles them.
+- `ui.js`     launch screen, match start and end, touch pad, keyboard, shop, scoreboard, settings, main loop. `window.LB` is a debug handle.
+
+## Design skills
+`.claude/skills/` holds UI UX Pro Max (seven skills, MIT, copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at 990fab9). Use it for interface work; the interface rules below win over its advice. Its logo and banner generators call outside AI services, so ask Jed before running those.
 
 ## Current state
 - 11 heroes; each match takes one per position (three junglers: Sable, Kiri, Tallow, so one sits out each side).
-- Works: hero select, 7 battle spells, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
+- Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
-- Menu > Controls and view: joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
+- Settings: music and effects volume, joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
-- Not built: online multiplayer (all other players are bots), accounts, skins, saved match history, music.
+- Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
+- There is no server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.
+- Progress is kept in the browser (`localStorage`), so it does not follow the player to another device.
+- Not built: online multiplayer, accounts.
 
 ## Interface rules (from Jed)
 - Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
-- Buttons are 48px tall with 8px between them. In the match HUD they are smaller: 40px tools, 72px attack, 52px skills.
+- No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
+- Text and buttons are small.
+- Buttons are 40px tall (32px inside panels) with 8px between them. In the match HUD: 36px tools, 64px attack, 46px skills, 36px recall, Mend and spell at the bottom middle.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
 - Menus open from the button that was tapped.
 
@@ -51,4 +64,5 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 1. Test on a real phone and tune joystick size, camera distance and frame rate.
 2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
    For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
-3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp`, `art/<id>-face.webp` and `art/<id>-skin.webp`.
+3. A real backend (for example Supabase) for accounts, real friends and chat, and online matches.
+4. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp`, `art/<id>-face.webp` and `art/<id>-skin.webp`.

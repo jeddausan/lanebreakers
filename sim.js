@@ -90,7 +90,7 @@ class Game {
      A 3v3 team is a front liner, a mid or jungler and a marksman. A duel is any two heroes. ---------- */
   draft(o) {
     const groups = { 5: [['roam'], ['top'], ['jungle'], ['mid'], ['bot']], 3: [['roam', 'top'], ['jungle', 'mid'], ['bot']], 1: [['roam', 'top', 'jungle', 'mid', 'bot']] }[this.mode], teams = [[], []], me = o.hero || 'rafe';
-    for (const g of groups) { const pool = HERO_IDS.filter(k => g.includes(HEROES[k].slot)), pick = () => pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; teams[0].push(pool.includes(me) ? pool.splice(pool.indexOf(me), 1)[0] : pick()); teams[1].push(pick()); }
+    for (const g of groups) { const pool = HERO_IDS.filter(k => g.includes(HEROES[k].slot)), pick = () => pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; const want = pool.includes(me) ? me : (o.allies || []).find(k => pool.includes(k)); teams[0].push(want ? pool.splice(pool.indexOf(want), 1)[0] : pick()); teams[1].push(pick()); }
     teams.forEach((ids, team) => ids.forEach((id, i) => {
       const D = HEROES[id], f = FOUNT[team], q = i / this.mode * PI2, slot = this.mode === 1 ? 'mid' : D.slot, spell = SPELL_FOR[D.slot] === 'smite' && slot !== 'jungle' ? 'finish' : SPELL_FOR[D.slot];
       const lane = this.mode < 5 || slot === 'jungle' ? 'mid' : slot === 'roam' ? 'bot' : slot;
@@ -256,7 +256,7 @@ class Game {
   buy(h, id) { if (this.canBuy(h, id)) return false; h.gold -= this.price(h, id); if (ITEMS[id].c) for (const c of ITEMS[id].c) { const k = h.items.indexOf(c); if (k >= 0) h.items.splice(k, 1); } h.items.push(id); this.calc(h); if (h === this.me) this.ev.push({ k: 'sfx', n: 'buy' }); return true; }
   sell(h, i) { const id = h.items[i]; if (!id) return; h.items.splice(i, 1); h.gold += Math.round(ITEMS[id].p * .6); this.calc(h); if (h === this.me) this.ev.push({ k: 'sfx', n: 'buy' }); }
   /* Next purchase on the recommended build: the finished item if affordable, else a missing part. */
-  nextItem(h) { for (const id of h.def.build) { if (h.items.includes(id)) continue; if (h.gold >= this.price(h, id) && !this.canBuy(h, id)) return id; const inv = h.items.slice(); for (const c of ITEMS[id].c || []) { const k = inv.indexOf(c); if (k >= 0) { inv.splice(k, 1); continue; } return this.canBuy(h, c) ? null : c; } return null; } return null; }
+  nextItem(h) { for (const id of h.build || h.def.build) { if (h.items.includes(id)) continue; if (h.gold >= this.price(h, id) && !this.canBuy(h, id)) return id; const inv = h.items.slice(); for (const c of ITEMS[id].c || []) { const k = inv.indexOf(c); if (k >= 0) { inv.splice(k, 1); continue; } return this.canBuy(h, c) ? null : c; } return null; } return null; }
 
   /* ---------- Death ---------- */
   kill(u, src) {

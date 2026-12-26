@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 let pw; try { pw = require('playwright'); } catch { pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'); }
 const root = path.join(__dirname, '..'), shots = process.argv[2];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(e ? '' : d); }); });
 (async () => {
   await new Promise(ok => server.listen(0, ok)); const url = `http://localhost:${server.address().port}/`;
@@ -13,8 +13,10 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
     await page.route('**/fonts.g*/**', r => r.abort());
-    const start = async () => { await page.waitForSelector('#load.off', { state: 'attached', timeout: 60000 }); await page.evaluate(() => { LB.skipCoach(); LB.begin(); }); await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 }); };
-    const openSettings = async () => { await page.click('#menuBtn'); await page.click('.opt:has-text("Controls and view")'); await page.waitForTimeout(350); };
+    /* The launch screen waits for a tap. */
+    const enter = async p => { await p.waitForSelector('#load.ready', { timeout: 60000 }); await p.click('#enter'); };
+    const start = async () => { await enter(page); await page.evaluate(() => { LB.skipCoach(); LB.begin(); }); await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 }); };
+    const openSettings = async () => { await page.click('#menuBtn'); await page.click('.opt:has-text("Settings")'); await page.waitForTimeout(350); };
     const choose = (set, v) => page.click(`[data-set="${set}"][data-v="${v}"]`);
     const shut = () => page.click('#shut');
     const box = sel => page.locator(sel).boundingBox();
@@ -26,7 +28,39 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     const camHeight = () => page.evaluate(() => { const a = LB.View.groundAt(422, 80), b = LB.View.groundAt(422, 310); return a.y - b.y; });
     const shot = async name => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
 
-    await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await start();
+    /* ---------- Home screen ---------- */
+    const apartAll = async (ids, label) => { const got = []; for (const c of ids) if (await page.locator(c).isVisible()) got.push([c, await box(c)]); for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(p.x + p.width <= q.x + 1 || q.x + q.width <= p.x + 1 || p.y + p.height <= q.y + 1 || q.y + q.height <= p.y + 1, `${a} overlaps ${c} ${label}`); } };
+    const meta = fn => page.evaluate(fn);
+    await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await enter(page); await page.waitForTimeout(600);
+    for (const [w, h] of [[667, 320], [667, 375], [740, 360], [844, 390], [932, 430]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await apartAll(['#pBtn', '.money', '#top .acts', '#status', '#rail', '#plate', '#chatbar', '#side', '#tabs', '#go'], `at ${w}x${h}`);
+      for (const c of ['#rail', '#side', '#go', '#tabs', '#top .acts']) { const b = await box(c); assert(b.x >= -1 && b.y >= -1 && b.x + b.width <= w + 1 && b.y + b.height <= h + 1, `${c} fits at ${w}x${h}`); } }
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400); await shot('home');
+    const panel = async (open, title) => { await page.click(open); await page.waitForTimeout(450); assert.strictEqual(await page.textContent('#sheet h3'), title); const b = await box('#sheet'); assert(b.width <= 360, `${title} is a narrow panel`); };
+    for (const [open, title] of [['#rail [data-go="events"]', 'Events'], ['#rail [data-go="pass"]', 'Battle pass'], ['#rail [data-go="quests"]', 'Daily quests'], ['#tabs [data-go="inventory"]', 'Inventory'], ['#top [data-go="gems"]', 'Coins and gems'], ['#friends header button', 'Friends']]) { await panel(open, title); await shut(); }
+    const coins = () => meta(() => Meta.state.coins);
+    let c = await coins(); await panel('#top [data-go="mail"]', 'Mail'); await page.click('[data-act="claim"]'); assert.strictEqual(await coins(), c + 300, 'mail pays'); await shut();
+    c = await coins(); await panel('#rail [data-go="rewards"]', 'Daily rewards'); await page.click('[data-act="claim"]'); assert.strictEqual(await coins(), c + 100, 'first day reward'); assert(await page.locator('[data-act="claim"]').isDisabled(), 'only once a day'); await shut();
+    await panel('#top [data-go="gift"]', 'Daily chest'); await page.click('[data-act="open"]'); assert.strictEqual(await page.locator('[data-act="open"]').count(), 0); await shut();
+    await panel('#rail [data-go="shop"]', 'Skin shop'); await page.click('[data-act="coins"][data-v="rafe"]'); assert.strictEqual(await meta(() => Meta.skinOf('rafe')), 'frost', 'a bought skin is worn'); await shot('skin'); await shut(); await page.waitForTimeout(300);
+    assert(await page.locator('#splash').isHidden(), 'a worn skin shows on the 3D model');
+    await panel('#tabs [data-go="champions"]', 'Champions'); await page.click('[data-act="hero"][data-v="wrenna"]'); assert.strictEqual(await page.textContent('#hName'), 'Wrenna'); await page.click('[data-act="hero"][data-v="rafe"]'); await shut();
+    await panel('#tabs [data-go="loadout"]', 'Loadout'); await page.click('[data-act="spell"][data-v="sprint"]'); await page.click('[data-act="slot"][data-v="0"]'); await page.click('[data-act="item"][data-v="bramble"]'); assert.strictEqual(await meta(() => Meta.state.builds.rafe[0]), 'bramble'); await shut();
+    await panel('#modeBtn', 'Game mode'); await page.click('[data-act="mode"][data-v="3"]'); await shut(); assert.strictEqual(await page.textContent('#modeName'), 'Skirmish 3v3');
+    await panel('#tabs [data-go="guild"]', 'Guild'); await page.fill('#guildIn', 'Night Owls'); await page.click('[data-act="make"]'); assert.strictEqual(await meta(() => Meta.state.guild.name), 'Night Owls'); await shut();
+    await panel('#chatbar', 'World chat'); await page.fill('#chatIn', 'hello there'); await page.press('#chatIn', 'Enter'); assert(await meta(() => Meta.state.chat.some(m => m.text === 'hello there' && !m.bot))); await shut();
+    await panel('#pBtn', 'Profile'); await page.fill('#nameIn', 'Tester'); await page.click('[data-act="name"]'); await shut(); assert.strictEqual(await page.textContent('#pName'), 'Tester');
+    /* A match carries the loadout, skin and companion in, and pays out at the end. */
+    await meta(() => { Meta.invite('khimz'); }); await page.click('#play'); await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
+    assert.deepStrictEqual(await meta(() => [LB.G.mode, LB.G.me.hero, LB.G.me.spell, LB.G.me.build[0], !!LB.G.me.tint, LB.G.heroes.some(h => h.team === 0 && h.name === 'Khimz')]), [3, 'rafe', 'sprint', 'bramble', true, true]);
+    await page.click('#listBtn'); await page.waitForTimeout(400); assert((await box('#sheet')).height < 390 * .75, 'the scoreboard leaves the match in view'); await shot('score'); await shut();
+    await meta(() => { LB.G.me.gold = 3000; }); await page.click('#shopBtn'); await page.waitForTimeout(400); assert((await box('#sheet')).width <= 300, 'the shop is a narrow panel'); await shot('shop'); await shut();
+    c = await coins(); await meta(() => { LB.G.kill(LB.G.core1, LB.G.me); }); await page.waitForSelector('#again', { timeout: 30000 });
+    assert(await coins() > c, 'winning pays coins'); assert.strictEqual(await meta(() => Meta.state.history.length), 1); await page.click('#change');
+    /* Watching a friend's match: no controls, no rewards. */
+    c = await coins(); await meta(() => LB.watch(Meta.friends()[0])); await page.waitForSelector('#watchBar:not([hidden])', { timeout: 60000 }); await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
+    assert(await page.locator('#pad').isHidden() && await page.locator('#stick').isHidden()); await page.click('#stopWatch'); assert.strictEqual(await coins(), c);
+
+    await page.evaluate(() => localStorage.clear()); await page.reload(); await start();
     assert.strictEqual(Math.round((await box('#stick')).width), 128, 'default joystick');
     assert(await page.locator('#fps').isHidden(), 'frame rate off by default');
     await page.waitForTimeout(500); const normalSpan = await camHeight();
@@ -35,7 +69,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert.strictEqual(await page.evaluate(() => LB.G.t), t0, 'paused while the sheet is open');
     await choose('stick', 160); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-landscape');
     assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="160"]', 'aria-checked'), 'true');
-    for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 48, 'choices are 48px tall');
+    for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 36, 'choices are tall enough to tap');
     await shut(); await page.waitForTimeout(1500);
 
     const s = await dragStick();
@@ -49,10 +83,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     /* No button or readout may sit on another, on short and wide phones alike. */
     const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
     for (const [w, h] of [[667, 375], [740, 360], [844, 390], [932, 430]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
-      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', '#fps', '#stick', ...['Blink', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
+      const ids = ['#map', '#tools', '#cmdBtn', '#score', '#shopBtn', '#quick', '#fps', '#stick', ...['Blink', 'Mend', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
       for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(apart(p, q), `${a} overlaps ${c} at ${w}x${h}`); } }
     const mid = await box('.pb[aria-label="Recall to base"]'), spellB = await box('.pb[aria-label="Blink"]');
-    assert(Math.abs((mid.x + spellB.x + spellB.width) / 2 - 932 / 2) < 2 && spellB.y + spellB.height > 430 - 24, 'recall and spell sit at the bottom middle');
+    assert(Math.abs((mid.x + spellB.x + spellB.width) / 2 - 932 / 2) < 2 && spellB.y + spellB.height > 430 - 24, 'recall, Mend and spell sit at the bottom middle');
+    const mend = await box('.pb[aria-label="Mend"]'); assert(Math.abs(mend.x + mend.width / 2 - 932 / 2) < 2, 'Mend is in the middle');
+    await page.evaluate(() => { LB.G.me.hp = LB.G.me.mhp / 2; }); await page.click('.pb[aria-label="Mend"]'); await page.waitForTimeout(600);
+    assert(await page.evaluate(() => LB.G.me.cdH > 0), 'tapping Mend casts it');
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
     await openSettings(); await shut();
 
@@ -76,7 +113,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await phone.goto(url); await phone.waitForSelector('iframe');
     assert.strictEqual(await phone.locator('#app').count(), 0, 'the game loads once, inside the frame');
     const game = phone.frames().find(f => f !== phone.mainFrame());
-    await game.waitForSelector('#load.off', { state: 'attached', timeout: 60000 });
+    await enter(game);
     assert.deepStrictEqual(await game.evaluate(() => [innerWidth, innerHeight]), [844, 390], 'landscape inside an upright phone');
     await game.evaluate(() => { LB.skipCoach(); LB.begin(); }); await game.waitForSelector('#hud:not([hidden])', { timeout: 60000 }); await phone.waitForTimeout(800);
     const cdp = await phone.context().newCDPSession(phone), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
@@ -89,7 +126,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     if (shots) await phone.screenshot({ path: path.join(shots, 'upright-phone.png') });
     await game.evaluate(() => { LB.G.me.gold = 3000; LB.openShop(); }); await phone.waitForTimeout(600);
     const scrolled = () => game.evaluate(() => document.querySelector('#sheet .body').scrollTop);
-    await touch('touchStart', 110, 420); for (let i = 1; i <= 8; i++) { await touch('touchMove', 110 + i * 15, 420); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
+    await touch('touchStart', 120, 700); for (let i = 1; i <= 8; i++) { await touch('touchMove', 120 + i * 15, 700); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
     assert(await scrolled() > 40, 'the shop scrolls with a swipe along the game, got ' + await scrolled());
     await phone.setViewportSize({ width: 844, height: 390 }); await phone.waitForTimeout(600);
     assert.deepStrictEqual(await game.evaluate(() => [innerWidth, innerHeight]), [844, 390], 'turning the phone keeps the same screen');

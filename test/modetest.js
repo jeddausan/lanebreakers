@@ -26,6 +26,11 @@ for (const [mode, lanes, turrets, bosses] of [[1, ['mid'], 6, false], [3, ['mid'
   const g = new Game({ seed: 3, hero: 'sable', mode: 1 });
   for (const h of g.heroes) { assert.notStrictEqual(h.slot, 'jungle', 'nobody jungles in a duel'); assert.notStrictEqual(h.spell, 'smite', 'a duel does not default to Smite'); }
 }
+{
+  const g = new Game({ seed: 4, hero: 'rafe', mode: 5, allies: ['liora', 'drexa'] }), mine = g.heroes.filter(h => h.team === 0).map(h => h.hero);
+  assert(mine.includes('liora') && mine.includes('drexa') && mine.includes('rafe'), 'invited companions join your team');
+  g.me.build = ['bramble']; g.me.gold = 9999; assert.strictEqual(g.nextItem(g.me), 'bramble', 'your own build is followed');
+}
 assert(SPELLS.mend.inborn, 'Mend is built in');
 assert(!Object.values(SPELL_FOR).includes('mend'), 'no position defaults to the built-in spell');
 {

@@ -29,16 +29,18 @@ function shape(kind, d) {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 /* Surface of a colour, written after a bar: m metal, g glowing, s skin, l leather, t stone. [roughness, metal, glow] */
 const SURF = { d: [.86, 0, 0], m: [.3, .82, 0], g: [.5, 0, 2.6], s: [.62, 0, 0], l: [.55, .08, 0], t: [.95, 0, 0] };
-function build(rows) {
+/* tint (optional) repaints everything but skin, keeping light and dark: this is how skins are made. */
+function build(rows, tint) {
   const P = [], N = [], C = [], B = [];
   for (const [k, d, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]] of rows) {
     let g = shape(k, d); if (g.index) g = g.toNonIndexed(); if (k === 'i' || k === 'o' || k === 'r' || k === 'f') g.computeVertexNormals();
     _e.set(r[0], r[1], r[2]); _q.setFromEuler(_e); _v.set(p[0], p[1], p[2]); _s.set(s[0], s[1], s[2]); _m.compose(_v, _q, _s); g.applyMatrix4(_m);
-    const a = g.attributes.position.array, n = g.attributes.normal.array, [hex, sf = 'd'] = col.split('|'), c = lin(hex), sv = SURF[sf];
+    const a = g.attributes.position.array, n = g.attributes.normal.array, [hex, sf = 'd'] = col.split('|'), c = tint && sf !== 's' ? retint(lin(hex), tint) : lin(hex), sv = SURF[sf];
     for (let i = 0; i < a.length; i += 3) { P.push(a[i], a[i + 1], a[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c.r, c.g, c.b); B.push(sv[0], sv[1], sv[2]); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('pbr', new THREE.Float32BufferAttribute(B, 3)); g.computeBoundingSphere(); return g;
 }
+function retint(c, tint) { const t = lin('#' + tint.toString(16).padStart(6, '0')), q = Math.min(1.25, .25 + (.3 * c.r + .59 * c.g + .11 * c.b) * 2.4), k = .68; return { r: c.r * (1 - k) + t.r * q * k, g: c.g * (1 - k) + t.g * q * k, b: c.b * (1 - k) + t.b * q * k }; }
 const mirrorRows = rows => rows.map(([k, d, c, p = [0, 0, 0], r = [0, 0, 0], s]) => [k, d, c, [-p[0], p[1], p[2]], [r[0], -r[1], -r[2]], s]);
 
 /* ---------- Minions, monsters, buildings ---------- */

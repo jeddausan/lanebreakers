@@ -8,21 +8,40 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
 <meta name="claude:search" content="Lanebreakers is a playable 5v5 three-lane hero battle game, a MOBA in the style of phone arena games. Pick one of eleven original heroes, then fight beside four computer allies against five computer enemies with a thumb stick, skill buttons, items, turrets, jungle camps and bosses. Bright low-poly 3D map, spring on one side and autumn on the other.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Cinzel:wght@700;800&display=swap">
+<meta name="theme-color" content="#090b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app-icon-180.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lobby.css">
 </head>
 <body>
 <div id="app" data-screen="lobby">
+  <canvas id="scene"></canvas>
   <canvas id="gl"></canvas>
   <canvas id="ov"></canvas>
 
-  <section id="lobby" aria-label="Choose a hero">
-    <div id="stage"><header><h1>Lanebreakers</h1><span class="acts"><button id="viewBtn" class="btn ghost" type="button">3D model</button><button id="howBtn" class="btn ghost" type="button">How to play</button></span></header><img id="splash" alt=""><div id="turn" aria-hidden="true"></div><div id="who"><p id="hRole"></p><h2 id="hName"></h2><p id="hTitle"></p></div></div>
-    <div id="panel">
-      <div id="roster" role="listbox" aria-label="Heroes"></div>
-      <div id="kit"><div id="kitRow"></div><p id="kitTxt"></p></div>
-      <div id="setup"><button id="spellBtn" class="btn pale" type="button" aria-haspopup="true"></button><div id="diff" role="radiogroup" aria-label="Difficulty"></div></div>
-      <button id="play" class="btn go" type="button">Start match</button>
-    </div>
+  <section id="lobby" aria-label="Home">
+    <div id="turn" aria-hidden="true"></div>
+    <img id="splash" alt="">
+    <header id="top">
+      <div id="brand"><img src="logo.svg" alt="" width="28" height="31"><span>Lanebreakers</span></div>
+      <button id="pBtn" type="button" data-go="profile"><img id="pFace" alt=""><span><b id="pName"></b><small id="pLvl"></small><span class="meter"><i id="pBar"></i></span></span></button>
+      <span class="money"><button type="button" data-go="coins" aria-label="Coins"><i class="coins" data-icon="coin"></i><b id="coins"></b><i class="add" data-icon="plus"></i></button><button type="button" data-go="gems" aria-label="Gems"><i class="gems" data-icon="gem"></i><b id="gems"></b><i class="add" data-icon="plus"></i></button></span>
+      <span class="acts"><button type="button" data-go="gift" data-dot="gift" data-icon="gift" aria-label="Daily chest"></button><button type="button" data-go="mail" data-dot="mail" data-icon="mail" aria-label="Mail"></button><button id="howBtn" type="button" aria-label="How to play">?</button><button id="setBtn" type="button" aria-label="Settings"></button></span>
+      <span id="status"><i id="netIcon" data-icon="wifi"></i><span id="batt" hidden><i data-icon="cell"></i><span></span></span><small id="ping"></small></span>
+    </header>
+    <nav id="rail" aria-label="Activities"><button type="button" data-go="shop" data-dot="shop" data-icon="cart"><span>Shop</span></button><button type="button" data-go="events" data-dot="events" data-icon="cal"><span>Events</span></button><button type="button" data-go="pass" data-dot="pass" data-icon="badge"><span>Battle pass</span></button><button type="button" data-go="quests" data-dot="quests" data-icon="clip"><span>Quests</span></button><button type="button" data-go="rewards" data-dot="rewards" data-icon="gift"><span>Rewards</span></button></nav>
+    <div id="plate"><div><i id="hRole"></i><span><h2 id="hName"></h2><p id="hTitle"></p></span></div><div><button class="cta" type="button" data-go="champions">View champion</button><button id="viewBtn" class="cta" type="button">3D</button></div></div>
+    <button id="chatbar" type="button" data-go="chat" data-icon="chat"><em>[World]</em><span id="chatLine"></span></button>
+    <aside id="side">
+      <button id="banner1" type="button"></button><div id="dots"></div>
+      <div id="friends"><header><b>Friends</b><span id="friendN"></span><button type="button" data-go="friends" data-icon="useradd" aria-label="Add a companion"></button></header><div id="friendList"></div><button class="more" type="button" data-go="friends" data-icon="down" aria-label="All friends"></button></div>
+    </aside>
+    <nav id="tabs" aria-label="Sections"><button type="button" data-go="home" data-icon="home" aria-current="true"><span>Home</span></button><button type="button" data-go="champions" data-icon="helm"><span>Champions</span></button><button type="button" data-go="loadout" data-icon="swords"><span>Loadout</span></button><button type="button" data-go="inventory" data-icon="bag"><span>Inventory</span></button><button type="button" data-go="guild" data-icon="guild" data-dot="guild"><span>Guild</span></button></nav>
+    <div id="go"><button id="play" type="button" data-icon="swords"><span>Play</span></button><button id="modeBtn" type="button" data-go="mode">Game mode: <b id="modeName"></b></button></div>
   </section>
 
   <section id="versus" hidden aria-live="polite"><div class="side"></div><b>vs</b><div class="side"></div></section>
@@ -38,6 +57,7 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
     <button id="quick" type="button" hidden></button>
     <div id="banner"></div><div id="tip" role="status"></div><div id="coach"></div>
     <div id="cancel">Cancel skill</div>
+    <div id="watchBar" hidden><span></span><button id="stopWatch" class="btn pale" type="button">Stop watching</button></div>
     <div id="pad"></div>
     <div id="mid"></div>
     <div id="info" role="tooltip" hidden></div>
@@ -49,7 +69,18 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
   <div id="veil" hidden></div>
   <div id="pop" class="pop" hidden></div>
   <section id="sheet" class="pop" hidden></section>
-  <div id="load"><p>Building the valley</p></div>
+  <div id="load">
+    <div class="emblem"><i class="flash"></i><svg id="crest" viewBox="0 0 120 132" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffedb8"/><stop offset=".55" stop-color="#d9a640"/><stop offset="1" stop-color="#8d5f14"/></linearGradient></defs>
+      <path class="draw hex" pathLength="1" d="M60 4 112 34v64l-52 30L8 98V34Z" stroke="url(#lg)" stroke-width="6"/>
+      <g stroke="#8fa4d8" stroke-width="5"><path class="draw" style="--d:200ms" pathLength="1" d="M32 94V38h56"/><path class="draw" style="--d:260ms" pathLength="1" d="M32 94 88 38"/><path class="draw" style="--d:320ms" pathLength="1" d="M32 94h56V38"/></g>
+      <circle class="dot" style="--d:420ms" cx="32" cy="94" r="8" fill="#3f8cff"/><circle class="dot" style="--d:480ms" cx="88" cy="38" r="8" fill="#f0503c"/>
+      <path class="bolt" d="M28 40 70 58 60 65 94 92 50 76 62 68Z" fill="url(#lg)" stroke="#fff3c8" stroke-width="2"/>
+    </svg></div>
+    <h2 class="word" aria-label="Lanebreakers"><span style="--i:0">L</span><span style="--i:1">a</span><span style="--i:2">n</span><span style="--i:3">e</span><span style="--i:4">b</span><span style="--i:5">r</span><span style="--i:6">e</span><span style="--i:7">a</span><span style="--i:8">k</span><span style="--i:9">e</span><span style="--i:10">r</span><span style="--i:11">s</span></h2>
+    <p id="loadTxt">Building the valley</p>
+    <button id="enter" type="button" hidden>Tap to start</button>
+  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="data.js"></script>
@@ -63,6 +94,10 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
 <script src="heroes.js"></script>
 <script src="vfx.js"></script>
 <script src="view.js"></script>
+<script src="audio.js"></script>
+<script src="meta.js"></script>
+<script src="scene.js"></script>
+<script src="lobby.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
