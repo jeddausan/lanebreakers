@@ -34,6 +34,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
 - `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
 - `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Cinzel is for titles only, smallest text 9px (Jed asked for everything smaller).
+- `config.js`, `account.js` Google sign-in (Supabase), unique player names and cloud saves; off while `config.js` is empty. `vendor/supabase.js` is the official library (MIT), loaded only when configured. Tables and access rules are in `supabase/migrations/`, setup steps in `docs/ACCOUNTS_SETUP.md`. Tests: `node test/accounttest.js`, `sh test/dbtest.sh`.
 - `scene.js`  the painted backdrop of the home screen. `art/lobby.webp`, if added, replaces it.
 - `lobby.js`  the home screen and its panels. `lobby.css` styles them.
 - `hud.js`, `hud.css` the match HUD from Jed's target picture: score plates with turret counts, tools beside the minimap, gold, shop and scoreboard top right, joystick trim, and the VICTORY / DEFEAT finale after a core falls (the blast itself is `coreFall` in view.js). `hud.css` loads after `theme.css`.
@@ -50,9 +51,9 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Settings: music and effects volume, joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
-- There is no server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.
-- Progress is kept in the browser (`localStorage`), so it does not follow the player to another device.
-- Not built: online multiplayer, accounts.
+- There is no game server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.
+- Progress is kept in the browser (`localStorage`). Accounts are built but not switched on (no database yet).
+- Not built: online multiplayer. Before it, match rewards must be decided by a server, not the page.
 
 ## Interface rules (from Jed)
 - Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Android turns the screen itself (`wide.js`); iPhones cannot, so the frame stays. `wide.js` also passes the safe areas into the frame, with a minimum for rounded corners. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.

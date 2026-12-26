@@ -29,5 +29,6 @@
       const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(turn, () => {});
     }, { once: true });
   });
-  fit(); frame.src = 'index.html';
+  /* Google sends a sign-in code back to the address of the whole page: hand it to the game, then tidy the address. */
+  fit(); frame.src = 'index.html' + location.search + location.hash; if (location.search || location.hash) history.replaceState(null, '', location.pathname);
 })();

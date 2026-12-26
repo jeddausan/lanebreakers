@@ -217,10 +217,15 @@
   function boot() {
     if (!window.THREE) { $('loadTxt').textContent = 'The 3D library could not load. Check your connection and reload.'; return; }
     try { View.init($('gl'), $('ov')); applyPrefs(); } catch (e) { $('loadTxt').textContent = 'This browser cannot draw 3D graphics, which the game needs.'; return; }
-    Meta.init(store); Scene.init($('scene')); faces = View.portraits(); paintedFaces().then(() => {
+    /* Every save is also offered to the player's account, when they have one. */
+    const metaStore = { get: store.get, set(k, v) { store.set(k, v); if (k === 'meta') Account.changed(); } };
+    Meta.init(metaStore); Scene.init($('scene')); faces = View.portraits(); paintedFaces().then(() => {
       Lobby.init({ openSheet, closeAll, art, esc, clock, play, unlock: audio, watch: f => begin(f),
         get pick() { return pick; }, setPick(id) { pick = id; store.set('hero', id); lobby(); }, preview(hero, series) { pv = hero ? { hero, series } : null; lobby(); },
-        get spell() { return mySpell(); }, setSpell(v) { spell = v; store.set('spell', v); }, get mode() { return mode; }, setMode(v) { mode = v; store.set('mode', v); Lobby.render(); }, get diff() { return diff; }, setDiff(v) { diff = v; store.set('diff', v); } });
+        get spell() { return mySpell(); }, setSpell(v) { spell = v; store.set('spell', v); }, get mode() { return mode; }, setMode(v) { mode = v; store.set('mode', v); Lobby.render(); }, get diff() { return diff; }, setDiff(v) { diff = v; store.set('diff', v); },
+        /* Google refuses to sign anyone in inside a frame, so the whole window goes. */
+        signIn: () => Account.signIn(new URL('./', location.href).href, url => (window.frameElement ? window.parent : window).location.assign(url)) });
+      Account.start({ store, meta: Meta, metaStore, onChange: () => Lobby.account() });
       show('lobby'); lobby(); requestAnimationFrame(loop); $('loadTxt').hidden = true; $('enter').hidden = false; $('load').classList.add('ready'); setTimeout(() => View.terrain(), 400); });
   }
   /* The launch screen waits for a tap, which is also what lets the browser play sound. */

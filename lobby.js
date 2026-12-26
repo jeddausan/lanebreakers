@@ -3,7 +3,7 @@
 'use strict';
 const Lobby = (() => {
   const $ = id => document.getElementById(id);
-  let A, tab = 'home', banner = 0, bannerT = 0, chatT = 0, statusT = 0, ping = null, battery = null, shopSeries = 'frost', loadSlot = -1, held = false, pickCrest = 'shield', champ = null;
+  let A, redrawProfile = null, accSaid = '', asked = false, tab = 'home', banner = 0, bannerT = 0, chatT = 0, statusT = 0, ping = null, battery = null, shopSeries = 'frost', loadSlot = -1, held = false, pickCrest = 'shield', champ = null;
   const num = n => Number(n).toLocaleString('en-US');
   const reward = r => [r.coins && `${num(r.coins)} coins`, r.gems && `${r.gems} gems`, r.skin && 'a skin'].filter(Boolean).join(' and ');
   const bar = (have, need) => `<span class="meter"><i style="width:${Math.min(100, have / need * 100)}%"></i></span>`;
@@ -107,8 +107,26 @@ const Lobby = (() => {
   const earnPanel = from => panel(from, 'Coins and gems', () => '<p class="lead">Both are earned by playing. There is nothing to buy with money.</p><p class="note">Coins come from every match, daily quests, rewards and the battle pass. Gems come from the daily chest, login streaks, events and the guild.</p>' + btn('quests', '', 'See today\'s quests', 'go'), { quests: () => questPanel(from) });
 
   /* ---------- Profile, friends, chat, guild ---------- */
+  /* Sign-in and the player name. Nothing shows until a project is configured (config.js). */
+  const nameField = (act, value, label) => `<div class="field"><input id="nameIn" maxlength="14" value="${A.esc(value)}" aria-label="Your name" autocomplete="off">${btn(act, '', label)}</div>`;
+  function accountBlock() {
+    const a = Account.info, note = t => `<p class="note" role="status">${A.esc(t)}</p>`, said = accSaid ? note(accSaid) : '';
+    if (a.state === 'off') return nameField('name', Meta.state.name, 'Save');
+    if (a.state === 'loading') return note('Loading your account…');
+    if (a.state === 'out') return nameField('name', Meta.state.name, 'Save') + note(a.error || 'Sign in to keep your progress on any phone and own your name.') + btn('signin', '', 'Sign in with Google', 'go');
+    if (a.state === 'retry') return note(a.error) + btn('retry', '', 'Try again', 'go') + btn('signout', '', 'Sign out');
+    if (a.state === 'naming') return note('Choose your player name. Nobody else can have it.') + nameField('claim', '', 'Choose') + said + btn('signout', '', 'Sign out');
+    return nameField('claim', a.name, 'Save') + said + note(a.error || 'Signed in. Your progress is saved online.') + btn('signout', '', 'Sign out');
+  }
+  const profileOpen = () => redrawProfile && !$('sheet').hidden && !!$('sheet').querySelector('[data-profile]');
+  /* The account changed: redraw what shows it, and ask a new player for their name once. */
+  function account() {
+    if (!A) return; render();
+    if (profileOpen()) redrawProfile(); else if (Account.info.state === 'naming' && !asked && !$('lobby').hidden && $('sheet').hidden) { asked = true; profile($('pBtn')); }
+  }
   function profile(from) {
-    panel(from, 'Profile', () => { const S = Meta.state, L = Meta.level(), games = Object.values(S.stats), n = games.reduce((t, g) => t + g.n, 0), w = games.reduce((t, g) => t + g.w, 0); return `<div class="field"><input id="nameIn" maxlength="14" value="${A.esc(S.name)}" aria-label="Your name">${btn('name', '', 'Save')}</div><p class="lead"><b>Level ${L.n}</b> ${L.have} / ${L.need} experience</p>${bar(L.have, L.need)}<p class="note">${n} matches, ${w} won.</p><h4>Recent matches</h4>${S.history.length ? S.history.slice(0, 10).map((m, i) => row(i, `${pic(m.hero)}<span><b>${m.win ? 'Victory' : 'Defeat'}</b><small>${m.mode}v${m.mode} with ${HEROES[m.hero].name}. ${m.k} / ${m.d} / ${m.a}. ${A.clock(m.time)}.</small></span>`)).join('') : '<p class="note">None yet.</p>'}`; }, { name: () => { Meta.rename($('nameIn').value); } });
+    accSaid = ''; const claim = async () => { const typed = $('nameIn').value; accSaid = await Account.claim(typed); if (profileOpen()) { redrawProfile(); if (accSaid) $('nameIn').value = typed; } render(); };
+    redrawProfile = panel(from, 'Profile', () => { const S = Meta.state, L = Meta.level(), games = Object.values(S.stats), n = games.reduce((t, g) => t + g.n, 0), w = games.reduce((t, g) => t + g.w, 0); return `<i data-profile hidden></i>${accountBlock()}<p class="lead"><b>Level ${L.n}</b> ${L.have} / ${L.need} experience</p>${bar(L.have, L.need)}<p class="note">${n} matches, ${w} won.</p><h4>Recent matches</h4>${S.history.length ? S.history.slice(0, 10).map((m, i) => row(i, `${pic(m.hero)}<span><b>${m.win ? 'Victory' : 'Defeat'}</b><small>${m.mode}v${m.mode} with ${HEROES[m.hero].name}. ${m.k} / ${m.d} / ${m.a}. ${A.clock(m.time)}.</small></span>`)).join('') : '<p class="note">None yet.</p>'}`; }, { name: () => { Meta.rename($('nameIn').value); }, claim, signin: () => A.signIn(), signout: () => Account.signOut(), retry: () => Account.retry() });
   }
   const status = f => f.state === 'match' ? `In match (${A.clock(f.secs)})` : 'In lobby';
   const clash = f => A.mode === 1 ? 'No allies in a duel' : '';
@@ -182,5 +200,5 @@ const Lobby = (() => {
     addEventListener('online', () => { measure(); showStatus(); }); addEventListener('offline', showStatus);
     slide(0); render(); measure(); showStatus();
   }
-  return { init, render, tick, watch };
+  return { init, render, tick, watch, account };
 })();
