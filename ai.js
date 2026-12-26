@@ -28,7 +28,7 @@ Object.assign(Game.prototype, {
     if (S.k === 'boss') { const b = this.boss[S.b].u; if (b && !b.dead && alive.length >= 3 && this.t < S.until && fit.length >= 2) return; }
     for (const k of ['colossus', 'wyrm']) { const b = this.boss[k].u; if (!b || b.dead) continue; const edge = alive.length - foes.length; if (fit.length >= 3 && (edge >= 2 || (edge >= 0 && this.rnd() < (k === 'wyrm' ? .09 : m > 7 ? .1 : .03)) || b.hp / b.mhp < .5)) { this.strat[team] = { k: 'boss', b: k, until: this.t + 45 }; return; } }
     if (S.k === 'push' && this.t < S.until) return;
-    if (m > 5 || alive.length - foes.length >= 2) { let best = 'mid', bs = -9; for (const l in LANES) { const n = this.solids.filter(t => !t.dead && t.kind === 'turret' && t.team !== team && t.lane === l).length, col = this.units.some(u => u.sub === 'colossus' && u.team === team && !u.dead && u.lane === l); const v = (3 - n) * .7 + (l === 'mid' ? .4 : 0) + (col ? 4 : 0) + this.rnd() * 1.2 + this.fronts(team, l).mine / 150; if (v > bs) { bs = v; best = l; } } this.strat[team] = { k: 'push', lane: best, all: m > 8, until: this.t + 28 }; return; }
+    if (m > 5 || alive.length - foes.length >= 2) { let best = 'mid', bs = -9; for (const l of this.lanes) { const n = this.solids.filter(t => !t.dead && t.kind === 'turret' && t.team !== team && t.lane === l).length, col = this.units.some(u => u.sub === 'colossus' && u.team === team && !u.dead && u.lane === l); const v = (3 - n) * .7 + (l === 'mid' ? .4 : 0) + (col ? 4 : 0) + this.rnd() * 1.2 + this.fronts(team, l).mine / 150; if (v > bs) { bs = v; best = l; } } this.strat[team] = { k: 'push', lane: best, all: m > 8, until: this.t + 28 }; return; }
     this.strat[team] = { k: 'lane', until: 0 };
   },
 
@@ -63,12 +63,14 @@ Object.assign(Game.prototype, {
     const A = h.ai, team = h.team, hp = h.hp / h.mhp, home = FOUNT[team], foes = [], pals = []; for (const u of this.heroes) { if (u.dead) continue; const d = this.d(u, h); if (u.team === team) { if (d < 14) pals.push(u); } else if (u.seen[team] && !u.unt && d < 16) foes.push(u); }
     let id; let guard = 4; while (guard-- && (id = this.nextItem(h)) && this.buy(h, id)); if (h.items.length >= 6 && !this.nextItem(h)) { const j = h.items.findIndex(k => !h.def.build.includes(k)); if (j >= 0 && h.gold > 1500) this.sell(h, j); }
     A.flee = false; A.tgt = null; A.chase = true; const near = foes.slice().sort((a, b) => this.d(a, h) - this.d(b, h))[0], nd = near ? this.d(near, h) : 99, cmd = team === 0 && this.call && this.t < this.call.t ? this.call : null;
+    /* Every hero carries Mend: use it when hurt, or for an ally who is nearly down. */
+    if (h.cdH <= 0 && !h.safe) { const hurt = (u, q) => u.hp / u.mhp < q && this.t - u.hurtT < 3; if (hurt(h, .5) || pals.some(u => u !== h && hurt(u, .3) && this.d(u, h) < 8)) this.cast(h, 4); }
     /* 1. Survive */
     if (h.safe && (hp < .92 || h.mana / h.mmp < .6)) { A.x = home.x; A.y = home.y; A.low = true; return; }
     if (A.low && hp > .8) A.low = false; if (hp < (h.slot === 'roam' ? .25 : .31)) A.low = true; if (h.def.id === 'drexa' && this.has(h, 'ls') && hp > .12) A.low = false;
     const hot = this.hotTurret(team, h.x, h.y); if (hot && hot.tgt === h && (hp < .55 || !near || near.hp / near.mhp > .25)) { const l = this.d(h, hot) || 1; A.flee = true; A.x = clamp(h.x + (h.x - hot.x) / l * 8, 4, M - 4); A.y = clamp(h.y + (h.y - hot.y) / l * 8, 4, M - 4); if ((h.x - home.x) ** 2 + (h.y - home.y) ** 2 < (hot.x - home.x) ** 2 + (hot.y - home.y) ** 2) { A.x += (home.x - h.x) * .1; A.y += (home.y - h.y) * .1; } return; }
     if (A.low || (cmd && cmd.k === 'retreat')) {
-      A.x = home.x; A.y = home.y; A.flee = true; if (near && nd < 9) { this.useSkills(h, near, false, true); if (h.cdS <= 0) { if (h.spell === 'mend' || h.spell === 'ward' || h.spell === 'sprint' || (h.spell === 'cleanse' && h.slow)) this.cast(h, 3); else if (h.spell === 'blink' && hp < .25 && nd < 7) { const l = Math.hypot(home.x - h.x, home.y - h.y) || 1; this.cast(h, 3, { dx: (home.x - h.x) / l, dy: (home.y - h.y) / l, x: 0, y: 0 }); } } }
+      A.x = home.x; A.y = home.y; A.flee = true; if (near && nd < 9) { this.useSkills(h, near, false, true); if (h.cdS <= 0) { if (h.spell === 'ward' || h.spell === 'sprint' || (h.spell === 'cleanse' && h.slow)) this.cast(h, 3); else if (h.spell === 'blink' && hp < .25 && nd < 7) { const l = Math.hypot(home.x - h.x, home.y - h.y) || 1; this.cast(h, 3, { dx: (home.x - h.x) / l, dy: (home.y - h.y) / l, x: 0, y: 0 }); } } }
       if (h.def.skills.some((s, i) => s.ai === 'heal' && this.ready(h, i))) this.useSkills(h, null, false, false);
       if (A.low && !h.recall && nd > 13 && this.t - h.hurtT > 2.5 && this.d(h, home) > 26 && !this.hotTurret(team, h.x, h.y, 3)) this.startRecall(h); return;
     }
@@ -97,7 +99,7 @@ Object.assign(Game.prototype, {
     if (h.slot === 'roam' && this.t < 300 && lane === h.ai.lane) { const buddy = this.heroes.find(u => u.team === team && u.slot === 'bot'); if (buddy && buddy.dead) lane = 'mid'; }
     const p = this.stand(h, lane); A.x = p.x; A.y = p.y; if (!A.tgt) this.farm(h, p.x, p.y);
   },
-  laneOf(h) { return h.slot === 'top' ? 'top' : h.slot === 'mid' || h.slot === 'jungle' ? 'mid' : 'bot'; },
+  laneOf(h) { return this.lanes.length === 1 ? this.lanes[0] : h.slot === 'top' ? 'top' : h.slot === 'mid' || h.slot === 'jungle' ? 'mid' : 'bot'; },
   campFor(h, max) { let b = null, bd = max; for (const c of this.camps) { if (!c.u || c.u.back) continue; if (c.side !== h.team && this.t < 420) continue; const d = Math.hypot(c.x - h.x, c.y - h.y) + (c.side !== h.team ? 25 : 0) - (c.kind === 'ember' || c.kind === 'azure' ? 6 : 0); if (d < bd) { bd = d; b = c; } } return b; },
   farm(h, x, y) {
     const A = h.ai; let b = null, bs = 1e9; for (const u of this.units) { if (u.dead || u.team === h.team || u.kind === 'hero' || !u.seen[h.team] || u.kind === 'monster' && !(u.tgt === h)) continue; const d = this.d(u, h); if (d > h.rng + 7) continue; if (u.kind === 'turret' || u.kind === 'core') { if (this.invuln(u) || !this.covered(h.team, u)) continue; if (-4 < bs) { bs = -4; b = u; } continue; } const l = d || 1, k = Math.max(0, l - h.rng) / l, sx = h.x + (u.x - h.x) * k, sy = h.y + (u.y - h.y) * k; if (this.hotSpot(h, sx, sy)) continue; const s = d * .5 + (u.hp < h.atk * 1.05 ? -9 : u.hp / u.mhp * 4) + (h.slot === 'roam' && u.hp < h.atk * 1.6 && this.t < 420 ? 6 : 0); if (s < bs) { bs = s; b = u; } }

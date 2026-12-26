@@ -68,10 +68,13 @@ class Game {
     this.rs = (o.seed || (Math.random() * 1e9)) >>> 0; this.t = 0; this.n = 0; this.units = []; this.heroes = []; this.projs = []; this.zones = []; this.timers = []; this.ev = []; this.over = null;
     this.diff = o.diff ?? 1; this.byId = new Map(); this.kills = [0, 0]; this.turretKills = [0, 0]; this.bossKills = [0, 0]; this.waveT = 6; this.wave = 0; this.first = false; this.lanesOpen = [{}, {}];
     this.strat = [{ k: 'lane' }, { k: 'lane' }]; this.input = { mx: 0, my: 0, atk: null };
+    /* 5v5 uses all three lanes. The smaller matches are fought down the middle one. */
+    this.mode = o.mode === 1 || o.mode === 3 ? o.mode : 5; this.lanes = this.mode === 5 ? ['top', 'mid', 'bot'] : ['mid'];
     for (let i = 0; i < 2; i++) this.mkCore(i);
-    for (const t of TURRETS) this.mk('turret', t.team, t.x, t.y, { lane: t.lane, tier: t.tier, r: 1.7, mhp: 4000 + 700 * t.tier, atk: 300 + 45 * t.tier, arm: 50, mr: 50, as: .85, rng: 10.5, mob: false, sight: 17, name: 'Turret', heat: 0 });
+    const fort = { 1: .65, 3: .9, 5: 1 }[this.mode];
+    for (const t of TURRETS) if (this.lanes.includes(t.lane)) this.mk('turret', t.team, t.x, t.y, { lane: t.lane, tier: t.tier, r: 1.7, mhp: Math.round((4000 + 700 * t.tier) * fort), atk: 300 + 45 * t.tier, arm: 50, mr: 50, as: .85, rng: 10.5, mob: false, sight: 17, name: 'Turret', heat: 0 });
     this.camps = CAMPS.map((c, i) => ({ ...c, i, next: 20, u: null }));
-    this.boss = { wyrm: { next: 120, u: null, n: 0 }, colossus: { next: 330, u: null, n: 0 } };
+    const duel = this.mode === 1; this.boss = { wyrm: { next: duel ? Infinity : 120, u: null, n: 0 }, colossus: { next: duel ? Infinity : 330, u: null, n: 0 } };
     this.draft(o);
     this.tick0 = 0;
   }
@@ -81,18 +84,19 @@ class Game {
     const u = Object.assign({ id: ++this.n, kind, team, x, y, px: x, py: y, f: team ? -2.36 : .78, r: .7, mhp: 100, atk: 0, pow: 0, arm: 0, mr: 0, as: 1, ms: 5, rng: 2, sight: 14, buffs: [], cdA: 0, wind: 0, tgt: null, seen: [true, true], dead: false, stun: 0, root: 0, slow: 0, shield: 0, unt: 0, inv: 0, dash: null, hurtT: -99, rev: 0, by: {}, mv: 0, bush: -1 }, o);
     u.hp = u.mhp; u.seen = [team === 0 || kind === 'turret' || kind === 'core', team === 1 || kind === 'turret' || kind === 'core']; this.units.push(u); this.byId.set(u.id, u); return u;
   }
-  mkCore(i) { this['core' + i] = this.mk('core', i, CORE[i].x, CORE[i].y, { r: 2.8, mhp: 7500, atk: 380, arm: 50, mr: 50, as: .9, rng: 11, mob: false, sight: 20, name: 'Core', heat: 0 }); }
+  mkCore(i) { this['core' + i] = this.mk('core', i, CORE[i].x, CORE[i].y, { r: 2.8, mhp: Math.round(7500 * { 1: .65, 3: .9, 5: 1 }[this.mode]), atk: 380, arm: 50, mr: 50, as: .9, rng: 11, mob: false, sight: 20, name: 'Core', heat: 0 }); }
 
-  /* ---------- Draft: each team gets one hero per position; spare heroes sit a match out ---------- */
+  /* ---------- Draft: each team gets one hero per position; spare heroes sit a match out.
+     A 3v3 team is a front liner, a mid or jungler and a marksman. A duel is any two heroes. ---------- */
   draft(o) {
-    const slots = ['roam', 'top', 'jungle', 'mid', 'bot'], teams = [[], []], me = o.hero || 'rafe';
-    for (const s of slots) { const pool = HERO_IDS.filter(k => HEROES[k].slot === s), pick = () => pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; teams[0].push(pool.includes(me) ? pool.splice(pool.indexOf(me), 1)[0] : pick()); teams[1].push(pick()); }
+    const groups = { 5: [['roam'], ['top'], ['jungle'], ['mid'], ['bot']], 3: [['roam', 'top'], ['jungle', 'mid'], ['bot']], 1: [['roam', 'top', 'jungle', 'mid', 'bot']] }[this.mode], teams = [[], []], me = o.hero || 'rafe';
+    for (const g of groups) { const pool = HERO_IDS.filter(k => g.includes(HEROES[k].slot)), pick = () => pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; teams[0].push(pool.includes(me) ? pool.splice(pool.indexOf(me), 1)[0] : pick()); teams[1].push(pick()); }
     teams.forEach((ids, team) => ids.forEach((id, i) => {
-      const D = HEROES[id], f = FOUNT[team], q = i / 5 * PI2;
-      const h = this.mk('hero', team, f.x + Math.cos(q) * 2.5, f.y + Math.sin(q) * 2.5, { def: D, hero: id, name: D.name, slot: D.slot, r: .85, sight: 20, lvl: 1, xp: 0, gold: 300, earned: 300, items: [], sk: [0, 0, 0], pts: 1, cd: [0, 0, 0], spell: SPELL_FOR[D.slot], cdS: 0, k: 0, de: 0, as_: 0, cs: 0, dd: 0, dt: 0, hd: 0, streak: 0, multi: 0, multiT: -99, bot: true, ai: { next: this.rnd() * .5, lane: D.slot === 'roam' ? 'bot' : D.slot === 'jungle' ? 'mid' : D.slot }, recall: 0, dawnT: -999, oathT: -999, resp: 0 });
-      if (team === 1) { if (h.ai.lane === 'top') h.ai.lane = 'top'; }
+      const D = HEROES[id], f = FOUNT[team], q = i / this.mode * PI2, slot = this.mode === 1 ? 'mid' : D.slot, spell = SPELL_FOR[D.slot] === 'smite' && slot !== 'jungle' ? 'finish' : SPELL_FOR[D.slot];
+      const lane = this.mode < 5 || slot === 'jungle' ? 'mid' : slot === 'roam' ? 'bot' : slot;
+      const h = this.mk('hero', team, f.x + Math.cos(q) * 2.5, f.y + Math.sin(q) * 2.5, { def: D, hero: id, name: D.name, slot, r: .85, sight: 20, lvl: 1, xp: 0, gold: 300, earned: 300, items: [], sk: [0, 0, 0], pts: 1, cd: [0, 0, 0], spell, cdS: 0, cdH: 0, k: 0, de: 0, as_: 0, cs: 0, dd: 0, dt: 0, hd: 0, streak: 0, multi: 0, multiT: -99, bot: true, ai: { next: this.rnd() * .5, lane }, recall: 0, dawnT: -999, oathT: -999, resp: 0 });
       this.heroes.push(h);
-      if (team === 0 && id === me) { this.me = h; if (!o.botPlayer) h.bot = false; if (o.spell) h.spell = o.spell; }
+      if (team === 0 && id === me) { this.me = h; if (!o.botPlayer) h.bot = false; if (o.spell && SPELLS[o.spell] && !SPELLS[o.spell].inborn) h.spell = o.spell; }
       this.calc(h); h.hp = h.mhp; h.mana = h.mmp;
       if (h.bot) this.autoSkill(h);
     }));
@@ -144,7 +148,7 @@ class Game {
   /* ---------- Damage ---------- */
   invuln(u) {
     if (u.kind === 'turret' && u.tier > 0) return this.units.some(v => v.kind === 'turret' && !v.dead && v.team === u.team && v.lane === u.lane && v.tier === u.tier - 1);
-    if (u.kind === 'core') return !['top', 'mid', 'bot'].some(l => !this.units.some(v => v.kind === 'turret' && !v.dead && v.team === u.team && v.lane === l)); return false;
+    if (u.kind === 'core') return !this.lanes.some(l => !this.units.some(v => v.kind === 'turret' && !v.dead && v.team === u.team && v.lane === l)); return false;
   }
   dmg(src, u, a, type, o = {}) {
     if (!u || u.dead || u.unt || this.over) return 0; const hero = src && src.kind === 'hero', th = u.kind === 'hero';
@@ -228,15 +232,15 @@ class Game {
   }
   aimAt(h, s, t, lead = 0) { let x = t.x, y = t.y; if (lead && t.vx !== undefined) { x += t.vx * lead; y += t.vy * lead; } let dx = x - h.x, dy = y - h.y; const d = Math.hypot(dx, dy) || .01; dx /= d; dy /= d; if (s.type === 'pos' && d > s.rng) { x = h.x + dx * s.rng; y = h.y + dy * s.rng; } return { x, y, dx, dy, t }; }
   cast(h, i, aim) {
-    const s = i === 3 ? SPELLS[h.spell] : h.def.skills[i], me = h === this.me && !h.bot, no = m => { if (me) this.ev.push({ k: 'tip', txt: m }); return false; };
-    if (h.dead || this.over) return false; if (i === 3 ? h.cdS > 0 : h.cd[i] > 0) return no('Not ready yet'); if (i < 3 && !h.sk[i]) return no('Not learned yet'); if (i < 3 && h.mana < s.mp) return no('Not enough mana');
+    const s = i === 4 ? SPELLS.mend : i === 3 ? SPELLS[h.spell] : h.def.skills[i], me = h === this.me && !h.bot, no = m => { if (me) this.ev.push({ k: 'tip', txt: m }); return false; };
+    if (h.dead || this.over) return false; if ((i === 4 ? h.cdH : i === 3 ? h.cdS : h.cd[i]) > 0) return no('Not ready yet'); if (i < 3 && !h.sk[i]) return no('Not learned yet'); if (i < 3 && h.mana < s.mp) return no('Not enough mana');
     if ((h.stun || h.lock || h.dash) && !s.free) return no('Can\'t act right now');
     if (h.root && /Dash|Blink|rush|step|through/i.test(s.name) && s.type === 'dir') return no('Rooted');
     if (!aim && s.type !== 'self') { const t = this.autoAim(h, s); if (t) aim = this.aimAt(h, s, t); else if (s.type === 'unit' || s.type === 'mob') return no('No target in range'); else { const dx = Math.cos(h.f), dy = Math.sin(h.f); aim = { dx, dy, x: h.x + dx * Math.min(6, s.rng), y: h.y + dy * Math.min(6, s.rng) }; } }
     if (s.type === 'unit' && (!aim.t || aim.t.kind !== 'hero' || !this.valid(h, aim.t) || this.d(h, aim.t) > s.rng + 1.5)) return no('No target in range');
     if (s.type === 'mob' && (!aim.t || aim.t.dead)) return no('No target in range');
     aim = aim || { dx: Math.cos(h.f), dy: Math.sin(h.f), x: h.x, y: h.y };
-    if (i === 3) h.cdS = s.cd; else { h.mana -= s.mp; h.cd[i] = h.cdM ? 0 : (s.cd - s.cdL * (h.sk[i] - 1)) * (1 - h.cdr); }
+    if (i === 4) h.cdH = s.cd; else if (i === 3) h.cdS = s.cd; else { h.mana -= s.mp; h.cd[i] = h.cdM ? 0 : (s.cd - s.cdL * (h.sk[i] - 1)) * (1 - h.cdr); }
     if (h.recall) h.recall = 0; if (s.type !== 'self') h.f = Math.atan2(aim.dy, aim.dx); h.anim = { k: 'cast', t: 0, d: s.ult ? .55 : .38 }; h.wind = 0; h.rev = this.t + 1.2; const iv = this.has(h, 'inv'); if (iv) { iv.t = 0; this.agg(h); }
     this.ev.push({ k: 'cast', id: h.id, i, ult: s.ult, x: h.x, y: h.y }); s.cast(this, h, aim, i < 3 ? h.sk[i] : 1); if (i < 3 && h.def.onCast) h.def.onCast(this, h); return true;
   }
@@ -285,11 +289,11 @@ class Game {
 
   /* ---------- Spawns ---------- */
   spawnWave() {
-    const m = this.t / 60, w = this.wave++; for (const team of [0, 1]) for (const lane in LANES) {
+    const m = this.t / 60, w = this.wave++; for (const team of [0, 1]) for (const lane of this.lanes) {
       const sup = this.lanesOpen[team][lane], list = ['melee', 'melee', 'melee', 'ranged', 'ranged']; if (w % 3 === 2 || sup) list.push('siege'); list.forEach((sub, i) => { const S = { melee: [560, 58, 24, 3.2, 1.9, 50, 42], ranged: [390, 38, 36, 4.2, 7, 44, 36], siege: [950, 95, 55, 6, 7.5, 86, 70] }[sub], k = sup ? 1.6 : 1, base = CORE[team], o = (i % 3 - 1) * 1.5; const late = m > 12 ? 1 + (m - 12) * .15 : 1;
         this.mk('minion', team, base.x + (i % 3 - 1), base.y + (i / 3 | 0) - 1, { sub, sup, lane, off: o, s: team ? LANE_LEN[lane] : 0, mhp: Math.round((S[0] + S[1] * m) * k * late), atk: (S[2] + S[3] * m) * k * late, rng: S[4], gv: S[5] + m * 1.2, xpv: S[6] + m * 2, as: .8, ms: 4.9, r: sub === 'siege' ? .8 : .55, arm: 8, mr: 8, wait: i * .28, sight: 12, next: this.rnd() * .3 }); }); }
   }
-  summon(team) { let best = 'mid', bs = -1; for (const l in LANES) { let s = 0; for (const u of this.units) if (u.kind === 'turret' && u.dead === false && u.team !== team && u.lane === l) s++; const v = 3 - s + (l === 'mid' ? .5 : 0); if (v > bs) { bs = v; best = l; } } const m = this.t / 60; this.mk('minion', team, CORE[team].x, CORE[team].y, { sub: 'colossus', lane: best, off: 0, s: team ? LANE_LEN[best] : 0, mhp: 5200 + 320 * m, atk: 190 + 12 * m, rng: 3.2, gv: 160, xpv: 140, as: .7, ms: 4.6, r: 1.6, arm: 35, mr: 35, wait: 0, sight: 14, next: 0, tough: .3 }); }
+  summon(team) { let best = 'mid', bs = -1; for (const l of this.lanes) { let s = 0; for (const u of this.units) if (u.kind === 'turret' && u.dead === false && u.team !== team && u.lane === l) s++; const v = 3 - s + (l === 'mid' ? .5 : 0); if (v > bs) { bs = v; best = l; } } const m = this.t / 60; this.mk('minion', team, CORE[team].x, CORE[team].y, { sub: 'colossus', lane: best, off: 0, s: team ? LANE_LEN[best] : 0, mhp: 5200 + 320 * m, atk: 190 + 12 * m, rng: 3.2, gv: 160, xpv: 140, as: .7, ms: 4.6, r: 1.6, arm: 35, mr: 35, wait: 0, sight: 14, next: 0, tough: .3 }); }
   spawnMobs() {
     const m = this.t / 60; for (const c of this.camps) if (!c.u && this.t >= c.next) { const S = { ember: [1900, 230, 78, 84, 88, 1.2], azure: [1900, 230, 78, 84, 88, 1.2], beetle: [1350, 165, 58, 68, 70, .95], howler: [1250, 155, 64, 64, 66, .9] }[c.kind]; c.u = this.mk('monster', 2, c.x, c.y, { sub: c.kind, camp: c, hx: c.x, hy: c.y, mhp: S[0] + S[1] * m, atk: S[2] + 7 * m, gv: S[3] + m * 3, xpv: S[4] + m * 5, r: S[5], as: .7, ms: 5.5, rng: 2, arm: 10, mr: 10, name: { ember: 'Ember brute', azure: 'Azure brute', beetle: 'Rock beetle', howler: 'Howler' }[c.kind] }); }
     for (const k in this.boss) { const b = this.boss[k]; if (!b.u && this.t >= b.next) { const p = PITS[k], big = k === 'colossus'; b.u = this.mk('monster', 2, p.x, p.y, { sub: k, boss: 1, hx: p.x, hy: p.y, mhp: (big ? 8500 : 5200) + (big ? 750 : 620) * m, atk: (big ? 210 : 150) + 13 * m, gv: 120, xpv: 120, r: big ? 2.2 : 1.9, as: .6, ms: 4, rng: 3.4, arm: 30, mr: 30, name: big ? 'Colossus' : 'Tidewyrm' }); this.say(big ? 'The Colossus has awoken' : 'The Tidewyrm has surfaced', { team: 2, big: 1 }); } }
@@ -320,7 +324,7 @@ class Game {
     this.calc(h); const ooc = this.t - h.hurtT > 5; h.hp = Math.min(h.mhp, h.hp + h.reg * dt * (ooc ? 2.2 : 1) + (ooc && h.fxs.titan ? h.mhp * .025 * dt : 0)); h.mana = Math.min(h.mmp, h.mana + (5 + h.lvl * .7) * dt * (h.fxs.flow ? 2 : 1) * (h.az ? 2 : 1));
     if (this.t > 5) { const g = 2.1 * dt * (h.team && this.diff === 2 ? 1.12 : 1) * (h.slot === 'roam' ? 1.25 : 1); h.gold += g; h.earned += g; }
     const f = FOUNT[h.team], e = FOUNT[1 - h.team]; h.safe = this.d(h, f) < 11; if (h.safe) { h.hp = Math.min(h.mhp, h.hp + h.mhp * .16 * dt); h.mana = Math.min(h.mmp, h.mana + h.mmp * .2 * dt); } if (this.d(h, e) < 10) this.dmg(this['core' + (1 - h.team)], h, h.mhp * .3 * dt, 'true', { dot: 1 });
-    for (let i = 0; i < 3; i++) if (h.cd[i] > 0) h.cd[i] = Math.max(0, h.cd[i] - dt); if (h.cdS > 0) h.cdS = Math.max(0, h.cdS - dt); h.bush = -1; for (let i = 0; i < BUSHES.length; i++) if (Math.hypot(h.x - BUSHES[i].x, h.y - BUSHES[i].y) < BUSHES[i].r) { h.bush = i; break; }
+    for (let i = 0; i < 3; i++) if (h.cd[i] > 0) h.cd[i] = Math.max(0, h.cd[i] - dt); if (h.cdS > 0) h.cdS = Math.max(0, h.cdS - dt); if (h.cdH > 0) h.cdH = Math.max(0, h.cdH - dt); h.bush = -1; for (let i = 0; i < BUSHES.length; i++) if (Math.hypot(h.x - BUSHES[i].x, h.y - BUSHES[i].y) < BUSHES[i].r) { h.bush = i; break; }
     if (h.fxs.crest && (this.tick0 % 15 === 0)) for (const o of this.heroes) if (o.team !== h.team && !o.dead && this.d(o, h) < 7) this.buff(o, 'chill', .8, .25, h);
     if (h.dash) return; if (h.recall) { h.recall -= dt; if (h.recall <= 0) { h.recall = 0; this.fx('beam', h, { c: h.team ? 0xff8a7a : 0x8ab8ff }); const q = FOUNT[h.team]; this.put(h, q.x, q.y); this.fx('beam', h, { c: h.team ? 0xff8a7a : 0x8ab8ff }); } }
     if (h.stun || h.lock) return; if (h.bot) this.botTick(h, dt); else this.playerTick(h, dt);
