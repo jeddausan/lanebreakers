@@ -1,0 +1,40 @@
+# Lanebreakers
+
+A 5v5 three-lane MOBA that runs in the browser, started in a Claude chat on 26 December 2026.
+The original request: "Create a game like mobile legends, all logic, functionality, starts with 10 Hero",
+with 2 mages, 2 fighters, 2 assassins, 2 marksmen and 2 tank/support.
+Heroes, names, items and art are original. Keep it that way: do not add characters, names or art from Mobile Legends or other games.
+
+## Run and test
+- Play: `npx serve .` (or any static server), then open the address. There is no build step.
+- Balance and crash test: `node test/simtest.js 10 1` plays 10 bot matches. Second number is difficulty: 0 easy, 1 normal, 2 hard.
+  It prints winners, match length, and KDA, gold and damage per hero. Run it after any change to data.js, sim.js or ai.js.
+- Three.js r128 loads from cdnjs, fonts from Google Fonts.
+
+## Files (plain scripts, loaded in this order)
+- `data.js`   heroes, skills, battle spells, items. Skills are small `cast(g, h, aim, level)` functions.
+- `sim.js`    the match engine: map, walls, pathfinding, combat, buffs, gold, XP, waves, camps, bosses, vision. Fixed 30 steps a second, no DOM.
+- `ai.js`     bot decisions (`think`) and the team plan (`plan`). Adds methods to `Game`.
+- `icons.js`  24 x 24 SVG icons.
+- `models.js` 3D models built from primitive shapes, plus `poseRig` for hero animation.
+- `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
+- `ui.js`     hero select, touch pad, keyboard, shop, scoreboard, sound, main loop. `window.LB` is a debug handle.
+
+## Current state
+- Works: hero select, 7 battle spells, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
+  turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
+- Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
+- Tested in desktop Chrome at phone sizes, portrait and landscape. NOT yet tested on a real phone.
+- Not built: online multiplayer (all other players are bots), accounts, skins, saved match history, music.
+
+## Interface rules (from Jed)
+- Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
+- Buttons are 48px tall with 8px between them.
+- Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
+- Menus open from the button that was tapped.
+
+## Ideas for next steps
+1. Test on a real phone and tune joystick size, camera distance and frame rate.
+2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
+   For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
+3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in models.js. The draft in `sim.js` assumes exactly two heroes per position.
