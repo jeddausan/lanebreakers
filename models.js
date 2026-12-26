@@ -12,18 +12,21 @@ function shape(kind, d) {
     case 't': return new THREE.TorusGeometry(d[0], d[1], 6, d[2] || 14, d[3] || Math.PI * 2);
     case 'i': return new THREE.IcosahedronGeometry(d[0], d[1] || 0);
     case 'o': return new THREE.OctahedronGeometry(d[0], 0);
+    case 'r': case 'f': { const g = new THREE.IcosahedronGeometry(d[0], 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = Math.sin(x * 37.7 / d[0] + y * 91.3 / d[0] + z * 53.1 / d[0]) * 43758.5453, k = 1 + (n - Math.floor(n) - .5) * (kind === 'r' ? .42 : .3); p.setXYZ(i, x * k, y * k, z * k); } return g; }
   }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+/* Surface of a colour, written after a bar: m metal, g glowing, s skin, l leather, t stone. [roughness, metal, glow] */
+const SURF = { d: [.86, 0, 0], m: [.3, .82, 0], g: [.5, 0, 2.6], s: [.62, 0, 0], l: [.55, .08, 0], t: [.95, 0, 0] };
 function build(rows) {
-  const P = [], N = [], C = [];
+  const P = [], N = [], C = [], B = [];
   for (const [k, d, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]] of rows) {
-    let g = shape(k, d); if (g.index) g = g.toNonIndexed(); if (k === 'i' || k === 'o') g.computeVertexNormals();
+    let g = shape(k, d); if (g.index) g = g.toNonIndexed(); if (k === 'i' || k === 'o' || k === 'r' || k === 'f') g.computeVertexNormals();
     _e.set(r[0], r[1], r[2]); _q.setFromEuler(_e); _v.set(p[0], p[1], p[2]); _s.set(s[0], s[1], s[2]); _m.compose(_v, _q, _s); g.applyMatrix4(_m);
-    const a = g.attributes.position.array, n = g.attributes.normal.array, c = lin(col);
-    for (let i = 0; i < a.length; i += 3) { P.push(a[i], a[i + 1], a[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c.r, c.g, c.b); }
+    const a = g.attributes.position.array, n = g.attributes.normal.array, [hex, sf = 'd'] = col.split('|'), c = lin(hex), sv = SURF[sf];
+    for (let i = 0; i < a.length; i += 3) { P.push(a[i], a[i + 1], a[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c.r, c.g, c.b); B.push(sv[0], sv[1], sv[2]); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('pbr', new THREE.Float32BufferAttribute(B, 3)); g.computeBoundingSphere(); return g;
 }
 const mirrorRows = rows => rows.map(([k, d, c, p = [0, 0, 0], r = [0, 0, 0], s]) => [k, d, c, [-p[0], p[1], p[2]], [r[0], -r[1], -r[2]], s]);
 
@@ -65,12 +68,10 @@ const HERO_MODELS = {
     body: [...face(S), ['c', [.4, .32, .64, 10], B, [0, 1.22, 0]], ['k', [.58, .58, 9], G, [0, .85, 0]], ['s', [.54, 14, 10], G, [0, 2.07, -.12], [-.2, 0, 0], [1, 1.02, .95]], ['k', [.24, .55, 7], G, [0, 2.55, -.36], [-.8, 0, 0]], ['s', [.42, 12, 9], '#2e1c12', [0, 2.1, .04], [0, 0, 0], [1.02, .82, .92]], ['c', [.09, .06, .9, 6], '#2e1c12', [.36, 1.55, .22], [0, 0, .15]], ['t', [.36, .1, 12], D, [0, 1.56, 0], [1.57, 0, 0]], ['c', [.17, .14, .8, 8], B, [-.22, 1.5, -.45], [0, 0, .4]], ['k', [.06, .3, 4], '#f3e6c2', [-.42, 2, -.45], [0, 0, .4]], ['k', [.06, .3, 4], '#f3e6c2', [-.3, 2.04, -.5], [0, 0, .4]], ['k', [.06, .3, 4], '#f3e6c2', [-.36, 2, -.38], [0, 0, .4]]],
     leg: leg(D, B, .16), armR: arm(B, S, .14), arm: [...arm(B, S, .14), ['t', [.95, .055, 16, 2.5], '#a8743a', [0, -.55, -.35], [0, -1.57, -1.25]], ['c', [.012, .012, 1.8, 4], '#fff', [0, -.55, -.08]], ['s', [.1], D, [0, -.55, .55]]] }; }
 };
-const _toon = {};
-function toonMat() { if (!_toon.m) { const t = new THREE.DataTexture(new Uint8Array([110, 175, 235, 255]), 4, 1, THREE.LuminanceFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; _toon.g = t; _toon.m = 1; } return new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: _toon.g }); }
 const _hg = {};
 function heroRig(id) {
   const D = _hg[id] || (_hg[id] = (() => { const m = HERO_MODELS[id](); return { ...m, gB: build(m.body), gL: build(m.leg), gA: build(m.arm), gR: build(m.armR || m.arm), gAm: build(mirrorRows(m.arm)) }; })());
-  const mat = toonMat(), root = new THREE.Group(), tilt = new THREE.Group(), M = g => new THREE.Mesh(g, mat); root.add(tilt); const body = M(D.gB), lL = M(D.gL), lR = M(D.gL), aL = M(D.gAm), aR = M(D.gR); lL.position.set(D.hipX, D.hip, 0); lR.position.set(-D.hipX, D.hip, 0); aL.position.set(D.sh[0], D.sh[1], 0); aR.position.set(-D.sh[0], D.sh[1], 0); tilt.add(body, lL, lR, aL, aR);
+  const mat = GFX.material(), root = new THREE.Group(), tilt = new THREE.Group(), M = g => new THREE.Mesh(g, mat); root.add(tilt); const body = M(D.gB), lL = M(D.gL), lR = M(D.gL), aL = M(D.gAm), aR = M(D.gR); lL.position.set(D.hipX, D.hip, 0); lR.position.set(-D.hipX, D.hip, 0); aL.position.set(D.sh[0], D.sh[1], 0); aR.position.set(-D.sh[0], D.sh[1], 0); tilt.add(body, lL, lR, aL, aR);
   return { root, tilt, body, lL, lR, aL, aR, mat, h: D.h, ranged: HEROES[id].base.rng > 5, big: id === 'gorrun', two: id === 'rafe', bow: id === 'wrenna' };
 }
 /* Pose a rig. w = walk cycle phase, mv = moving 0..1, an = {k,q} action progress 0..1, t = time */
@@ -97,4 +98,4 @@ const MOB_ROWS = {
 const turretRows = (team, tier) => { const C = TEAM_COL[team], S = team ? '#cbb9a4' : '#d9dbd3', D = team ? '#8d7868' : '#8e979c', h = 3.6 + tier * .5; return [['c', [1.75, 2, .6, 8], D, [0, .3, 0]], ['c', [1.15, 1.5, h, 8], S, [0, .6 + h / 2, 0]], ['c', [1.2, 1.2, .35, 8], C, [0, h * .55, 0]], ['c', [1.6, 1.15, .6, 8], D, [0, h + .7, 0]], ...[0, 1, 2, 3].map(i => ['b', [.42, .6, .42], S, [Math.cos(i * 1.571 + .785) * 1.25, h + 1.25, Math.sin(i * 1.571 + .785) * 1.25], [0, -i * 1.571 + .785, 0]]), ...[0, 1, 2, 3].map(i => ['b', [.5, 1.9, .5], D, [Math.cos(i * 1.571) * 1.5, 1.2, Math.sin(i * 1.571) * 1.5], [Math.sin(i * 1.571) * -.25, 0, Math.cos(i * 1.571) * .25]]), ['b', [.7, 1.1, .16], C, [0, 2.4, 1.32], [-.09, 0, 0]]]; };
 const rubbleRows = () => [['c', [1.7, 2, .5, 8], '#8c8880', [0, .25, 0]], ['i', [.7], '#a49f94', [.6, .7, .3]], ['i', [.55], '#7d786f', [-.7, .6, .5]], ['i', [.6], '#a49f94', [-.2, .7, -.7]], ['c', [.9, 1.1, .8, 8], '#a49f94', [0, .7, 0], [.15, 0, .2]]];
 const coreRows = team => { const C = TEAM_COL[team], S = team ? '#cbb9a4' : '#d9dbd3', D = team ? '#8d7868' : '#8e979c'; return [['c', [3.4, 3.9, .7, 10], D, [0, .35, 0]], ['c', [2.5, 3, .7, 10], S, [0, 1, 0]], ['c', [2.6, 2.6, .18, 10], C, [0, 1.42, 0]], ...[0, 1, 2, 3, 4].map(i => { const q = i / 5 * 6.283; return ['k', [.45, 3.6, 5], D, [Math.cos(q) * 2.7, 2.2, Math.sin(q) * 2.7], [Math.sin(q) * -.35, 0, Math.cos(q) * .35]]; })]; };
-Object.assign(globalThis, { build, heroRig, poseRig, toonMat, minionRows, MOB_ROWS, turretRows, rubbleRows, coreRows, TEAM_COL, lin });
+Object.assign(globalThis, { build, heroRig, poseRig, minionRows, MOB_ROWS, turretRows, rubbleRows, coreRows, TEAM_COL, lin });

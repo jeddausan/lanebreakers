@@ -108,15 +108,14 @@
   const PREFS = [
     { k: 'stick', n: 'Joystick size', d: 128, o: [[104, 'Small'], [128, 'Medium'], [160, 'Large']] },
     { k: 'zoom', n: 'Camera distance', d: 1, o: [[.85, 'Near'], [1, 'Normal'], [1.18, 'Far']] },
+    { k: 'gfx', n: 'Graphics', d: 'auto', o: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] },
     { k: 'fps', n: 'Frame rate', d: false, o: [[false, 'Hidden'], [true, 'Shown']] }];
   const pref = k => { const p = PREFS.find(p => p.k === k), v = store.get(k, p.d); return p.o.some(o => o[0] === v) ? v : p.d; };
-  function applyPrefs() { stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); }
+  function applyPrefs() { const q = pref('gfx'); autoQ = q === 'auto'; View.setTier(q === 'auto' ? 'high' : q); stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); }
   function openPrefs() {
     openSheet($('menuBtn'), 'Controls and view', `<div class="prefs">${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, true); paused = true;
-    document.querySelector('#sheet .body').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; store.set(b.dataset.set, JSON.parse(b.dataset.v)); for (const x of b.parentElement.children) x.setAttribute('aria-checked', x === b); applyPrefs(); play('tap'); };
+    document.querySelector('#sheet .body').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; store.set(b.dataset.set, b.dataset.set === 'gfx' ? b.dataset.v : JSON.parse(b.dataset.v)); for (const x of b.parentElement.children) x.setAttribute('aria-checked', x === b); if (b.dataset.set === 'gfx' || b.dataset.set === 'zoom' || b.dataset.set === 'stick' || b.dataset.set === 'fps') applyPrefs(); play('tap'); };
   }
-  applyPrefs();
-
   /* ---------- Keyboard and mouse ---------- */
   const keys = {}; let mouse = { x: 0, y: 0 }; app.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const b = app.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; } });
   const kmove = () => { if (!G || stick) return; const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), l = Math.hypot(x, y) || 1; G.input.mx = x / l; G.input.my = y / l; if ((x || y) && coachI === 0) { coachI = .5; setTimeout(nextCoach, 1500); } };
@@ -126,7 +125,7 @@
 
   $('shopBtn').onclick = openShop; $('listBtn').onclick = openScore; $('quick').onclick = () => { const id = G.nextItem(me); if (id) G.buy(me, id); };
   $('cmdBtn').onclick = e => { const go = (k, txt) => () => { G.call = { k, t: G.t + 14, lane: ['top', 'mid', 'bot'].sort((a, b) => laneAt(a, me.x, me.y).d - laneAt(b, me.x, me.y).d)[0] }; say(txt, 'a', true); play('horn', .6); }; menu(e.currentTarget, [{ i: 'attack', n: 'Attack', t: 'Everyone pushes the lane you are in.', go: go('attack', 'Pushing with you') }, { i: 'gather', n: 'Gather', t: 'Allies come to you.', go: go('gather', 'On the way') }, { i: 'retreat', n: 'Fall back', t: 'Allies leave the fight and head home.', go: go('retreat', 'Falling back') }]); };
-  $('menuBtn').onclick = e => { menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); audio(); } }, { i: 'eye', n: View.quality < 1 ? 'Sharper picture' : 'Faster picture', t: View.quality < 1 ? 'Draw at full detail' : 'Lower detail for a smoother game', go() { autoQ = false; View.setQuality(View.quality < 1 ? 1 : .65); } }, ...(document.fullscreenEnabled ? [{ i: 'gather', n: document.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'gather', n: 'Controls and view', t: 'Joystick, camera and frame rate', go: openPrefs }, { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
+  $('menuBtn').onclick = e => { menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); audio(); } }, ...(document.fullscreenEnabled ? [{ i: 'gather', n: document.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'gather', n: 'Controls and view', t: 'Joystick, camera and graphics', go: openPrefs }, { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
 
   /* ---------- Minimap ---------- */
   let mapBase = null, peek = null; const mc = $('map'), mx = mc.getContext('2d');
@@ -162,22 +161,23 @@
   }
 
   /* ---------- Main loop ---------- */
-  let autoQ = true, slow = 0, frames = 0, fpsN = 0, fpsT = 0;
+  let slow = 0, frames = 0, fpsN = 0, fpsT = 0;
   function loop(now) {
     requestAnimationFrame(loop); const raw = (now - last) / 1000 || .016, dt = Math.min(.1, raw); last = now;
-    fpsN++; fpsT += raw; if (fpsT >= .5) { set($('fps'), `${Math.round(fpsN / fpsT)} fps, ${Math.round(View.quality * 100)}%`); fpsN = fpsT = 0; }
+    fpsN++; fpsT += raw; if (fpsT >= .5) { set($('fps'), `${Math.round(fpsN / fpsT)} fps, ${GFX.tier[0].toUpperCase() + GFX.tier.slice(1)}`); fpsN = fpsT = 0; }
     if (screen === 'lobby' || screen === 'versus') { if (screen === 'lobby') { spin += dt * .25; const b = app.getBoundingClientRect(), r = $('stage').getBoundingClientRect(), wide = r.width > r.height * 1.1, h = r.height - 56; View.lobbyFrame(dt, { x: r.left - b.left + (wide ? r.width * .3 : r.width * .28), y: r.top - b.top + 56, width: r.width * (wide ? .7 : .72), height: h }, spin); } return; }
     if (!G) return; if (!paused) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { G.update(); acc -= STEP; } if (acc > STEP) acc = 0; events(); if (!G) return; }
     if (held) guideNow(held.hot); View.frame(paused ? 0 : dt, Math.min(1, acc / STEP), peek || (me.dead ? (G.heroes.find(h => h.id === (me.lastBy && me.lastBy.id) && !h.dead && h.seen[me.team]) && me.resp > me.respM - 2.5 ? { x: me.x, y: me.y } : { x: me.x, y: me.y }) : null)); hudT += dt; if (hudT > .1) { hudT = 0; hud(); drawMap(); if (sheetTick) sheetTick(); }
-    if (autoQ && !paused && G.t > 3) { frames++; slow += dt; if (frames >= 90) { if (slow / frames > .027 && View.quality > .55) View.setQuality(View.quality > .8 ? .75 : .55); frames = slow = 0; } }
+    if (autoQ && !paused && G.t > 3) { frames++; slow += dt; if (frames >= 90) { if (slow / frames > .027 && GFX.tier !== 'low') View.setTier(GFX.tier === 'high' ? 'medium' : 'low'); frames = slow = 0; } }
   }
   addEventListener('resize', () => View.resize()); new ResizeObserver(() => View.resize()).observe(app);
   document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play' && G && !G.over && $('pop').hidden) $('menuBtn').click(); });
   document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 
+  let autoQ = true;
   function boot() {
     if (!window.THREE) { $('load').firstElementChild.textContent = 'The 3D library could not load. Check your connection and reload.'; return; }
-    try { View.init($('gl'), $('ov')); } catch (e) { $('load').firstElementChild.textContent = 'This browser cannot draw 3D graphics, which the game needs.'; return; }
+    try { View.init($('gl'), $('ov')); applyPrefs(); } catch (e) { $('load').firstElementChild.textContent = 'This browser cannot draw 3D graphics, which the game needs.'; return; }
     faces = View.portraits(); for (const b of $('roster').children) b.prepend(face(b.dataset.id)); kitI = 1; show('lobby'); lobby(); requestAnimationFrame(loop); $('load').classList.add('off'); setTimeout(() => View.terrain(), 400);
   }
   window.LB = { get G() { return G; }, begin, View, openShop, openScore, set diff(d) { diff = d; }, set pick(p) { pick = p; lobby(); }, skipCoach() { coachI = 99; coach(); } };
