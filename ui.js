@@ -132,15 +132,19 @@
   /* Volumes, 0 to 100. Music and effects take over from the old Off / Low / High choices. */
   const VOLS = [['master', 'Master', 100], ['music', 'Music', 70, 'music'], ['sfx', 'SFX', 80, 'sfx'], ['voice', 'Voice', 90], ['ui', 'UI', 80]];
   const vols = k => { const [, , d, old] = VOLS.find(v => v[0] === k), was = old && store.get(old, null), v = store.get('vol.' + k, null); return typeof v === 'number' ? Math.max(0, Math.min(100, v)) : [0, 1, 2].includes(was) ? [0, d * .6, d][was] : d; };
-  function applyPrefs() { const q = pref('gfx'); autoQ = q === 'auto'; View.setTier(q === 'auto' ? 'high' : q); stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); for (const [k] of VOLS) Sound.setVolume(k, vols(k) / 100); }
+  /* Feel and size, in percent: key, name, default, least, most. */
+  const DIALS = [['pan', 'Pan speed', 100, 50, 200], ['hudSize', 'HUD size', 100, 80, 120], ['btnSize', 'Buttons', 100, 80, 130]];
+  const dial = k => { const [, , d, lo, hi] = DIALS.find(x => x[0] === k), v = store.get(k, d); return typeof v === 'number' ? Math.max(lo, Math.min(hi, v)) : d; };
+  let panK = 1;
+  function applyPrefs() { panK = dial('pan') / 100; for (const [k, v] of [['--hud', 'hudSize'], ['--btn', 'btnSize']]) document.documentElement.style.setProperty(k, dial(v) / 100); const q = pref('gfx'); autoQ = q === 'auto'; View.setTier(q === 'auto' ? 'high' : q); stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); for (const [k] of VOLS) Sound.setVolume(k, vols(k) / 100); }
   function openPrefs(from) {
-    openSheet(from || $('menuBtn'), 'Settings', `<div class="prefs"><div class="vols">${VOLS.map(([k, n]) => `<label><b>${n}</b><input type="range" min="0" max="100" step="5" value="${Math.round(vols(k))}" data-vol="${k}" aria-label="${n} volume"><i>${Math.round(vols(k))}</i></label>`).join('')}<p class="credit">Music: “Good Day To Die” by Miguel Johnson · “Six Coffin Nails” by Kerosyn</p></div>${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, false, 'side'); paused = true;
+    openSheet(from || $('menuBtn'), 'Settings', `<div class="prefs"><div class="vols">${VOLS.map(([k, n]) => `<label><b>${n}</b><input type="range" min="0" max="100" step="5" value="${Math.round(vols(k))}" data-vol="${k}" aria-label="${n} volume"><i>${Math.round(vols(k))}</i></label>`).join('')}<p class="credit">Music: “Good Day To Die” by Miguel Johnson · “Six Coffin Nails” by Kerosyn</p></div><div class="vols dials">${DIALS.map(([k, n, , lo, hi]) => `<label><b>${n}</b><input type="range" min="${lo}" max="${hi}" step="5" value="${dial(k)}" data-opt="${k}" aria-label="${n}"><i>${dial(k)}%</i></label>`).join('')}</div>${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, false, 'side'); paused = true;
     document.querySelector('#sheet .body').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; store.set(b.dataset.set, b.dataset.set === 'gfx' ? b.dataset.v : JSON.parse(b.dataset.v)); for (const x of b.parentElement.children) x.setAttribute('aria-checked', x === b); applyPrefs(); play('tap'); };
-    for (const s of document.querySelectorAll('#sheet [data-vol]')) {
-      const apply = () => { store.set('vol.' + s.dataset.vol, +s.value); s.nextElementSibling.textContent = s.value; Sound.setVolume(s.dataset.vol, s.value / 100); };
+    for (const s of document.querySelectorAll('#sheet input[type=range]')) {
+      const vol = s.dataset.vol, apply = () => { s.nextElementSibling.textContent = vol ? s.value : s.value + '%'; if (vol) { store.set('vol.' + vol, +s.value); Sound.setVolume(vol, s.value / 100); } else { store.set(s.dataset.opt, +s.value); applyPrefs(); } };
       /* Read the finger in the slider's own space, so it follows along even when the game is drawn sideways. */
-      const drag = e => { const r = s.getBoundingClientRect(); s.value = Math.max(0, Math.min(1, (e.clientX - r.left - 7) / (r.width - 14))) * 100; apply(); };
-      s.oninput = apply; s.onchange = () => { audio(); if (s.dataset.vol !== 'music') play(s.dataset.vol === 'voice' ? 'gold' : 'tap'); };
+      const drag = e => { const r = s.getBoundingClientRect(), lo = +s.min; s.value = lo + Math.max(0, Math.min(1, (e.clientX - r.left - 7) / (r.width - 14))) * (s.max - lo); apply(); };
+      s.oninput = apply; s.onchange = () => { audio(); if (vol !== 'music') play(vol === 'voice' ? 'gold' : 'tap'); };
       s.onpointerdown = e => { e.preventDefault(); s.setPointerCapture(e.pointerId); drag(e); }; s.onpointermove = e => { if (s.hasPointerCapture(e.pointerId)) drag(e); }; s.onpointerup = () => s.onchange();
     }
   }
@@ -182,7 +186,7 @@
   { const hud = $('hud'); let drag = null;
     hud.addEventListener('pointerdown', e => { if (drag || !G || e.target.closest('button, canvas, #leftZone') || (e.pointerType === 'mouse' && e.button !== 0)) return; e.preventDefault(); audio(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: null }; hud.setPointerCapture(e.pointerId); });
     hud.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.from) { if (Math.hypot(dx, dy) < 10) return; drag.from = View.focus; }
-      const cx = app.clientWidth / 2, cy = app.clientHeight / 2, a = View.groundAt(cx, cy), b = View.groundAt(cx + dx, cy + dy); peek = { x: clamp(drag.from.x + (b.x - a.x) * 1.6, 8, M - 8), y: clamp(drag.from.y + (b.y - a.y) * 1.6, 8, M - 8) }; });
+      const cx = app.clientWidth / 2, cy = app.clientHeight / 2, a = View.groundAt(cx, cy), b = View.groundAt(cx + dx, cy + dy); const k = 1.6 * panK; peek = { x: clamp(drag.from.x + (b.x - a.x) * k, 8, M - 8), y: clamp(drag.from.y + (b.y - a.y) * k, 8, M - 8) }; });
     const end = e => { if (!drag || drag.id !== e.pointerId) return; if (drag.from) peek = null; drag = null; }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end);
   }
 

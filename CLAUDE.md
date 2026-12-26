@@ -32,7 +32,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
 - `audio.js`  the audio manager: master/music/SFX/voice/UI buses, a pool of 24 positional voices, limits per sound and group, variation, the announcer queue. It names no champion. `Sound.unlock()` must come from a tap or key.
-- `combat-audio.js` turns match events into manifest sounds; hidden enemies are silent. `music.js` is the two synthesised tunes.
+- `combat-audio.js` turns match events into manifest sounds; hidden enemies are silent. `music.js` is the two synthesised tunes, used only if the files in `MUSIC` will not load; those two tracks are Jed's picks from YouTube (licences not yet checked, see `audio/CREDITS.md`) and stream through one audio element.
 - `audio/`    MP3s and `manifest.js` (hero, ability and event to files), both generated: edit `tools/sound-design.js`, then `node tools/make-sounds.js` (`tools/make-voice.js` for announcer lines). Recordings go in `audio/custom/` via `CUSTOM` or `MUSIC`, credited in `audio/CREDITS.md`. `dev/sounds.html` plays everything. Test: `node test/audiotest.js`.
 - `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
 - `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Cinzel is for titles only, smallest text 9px (Jed asked for everything smaller).
@@ -53,7 +53,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
-- Settings: master, music, SFX, voice and UI volume, joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
+- Settings: master, music, SFX, voice and UI volume, joystick size, camera distance, camera pan speed, HUD size, button size, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
 - There is no game server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.

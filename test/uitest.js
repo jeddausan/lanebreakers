@@ -97,6 +97,28 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
     await openSettings(); await shut();
 
+    /* Settings for camera pan speed, HUD size and button size. */
+    const setOpt = (k, v) => page.locator(`#sheet [data-opt="${k}"]`).fill(String(v));
+    const sizes = async () => ({ atk: (await box('.pb[aria-label="Attack"]')).width, mend: (await box('.pb[aria-label="Mend"]')).width, map: (await box('#map')).width, shop: (await box('#shopBtn')).height });
+    const panned = async () => {
+      await page.evaluate(() => { const m = LB.G.me; m.x = m.px = 70; m.y = m.py = 70; }); await page.waitForTimeout(1500);
+      const a = await page.evaluate(() => ({ ...LB.View.focus })); await page.mouse.move(520, 180); await page.mouse.down(); await page.mouse.move(580, 180, { steps: 4 }); await page.waitForTimeout(2000);
+      const b = await page.evaluate(() => ({ ...LB.View.focus })); await page.mouse.up(); await page.waitForTimeout(500); return Math.hypot(b.x - a.x, b.y - a.y);
+    };
+    const usual = await sizes(), slow = await panned();
+    await openSettings(); await setOpt('pan', 200); await setOpt('hudSize', 120); await setOpt('btnSize', 130); await shot('settings-sizes'); await shut(); await page.waitForTimeout(600);
+    const large = await sizes(), fast = await panned();
+    for (const [k, by] of [['atk', 1.3], ['mend', 1.3], ['map', 1.2], ['shop', 1.2]]) assert(Math.abs(large[k] / usual[k] - by) < .03, `${k} should be ${by} times, was ${(large[k] / usual[k]).toFixed(2)}`);
+    assert(slow > 1 && Math.abs(fast / slow - 2) < .3, `pan speed: ${slow.toFixed(1)} then ${fast.toFixed(1)}`);
+    for (const [w, h] of [[667, 375], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700); await page.evaluate(() => { LB.G.me.gold = 3000; }); await page.waitForTimeout(400);
+      const ids = ['#map', '#sndBtn', '#menuBtn', '#cmdBtn', '#score', '#shopBtn', '#cartBtn', '#listBtn', '#quick', '#stick', ...['Blink', 'Mend', 'Recall to base', 'Attack', 'Attack minions', 'Attack turret', 'Attack champions only'].map(n => `.pb[aria-label="${n}"]`)], got = []; for (const c of ids) { const b = await page.locator(c).count() ? await box(c) : null; if (b) got.push([c, b]); }
+      for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { const [a, p] = got[i], [c, q] = got[j]; assert(apart(p, q), `${a} overlaps ${c} at ${w}x${h} with large sizes`); }
+      await shot(`sizes-large-${w}`); }
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
+    await openSettings(); await setOpt('pan', 100); await setOpt('hudSize', 80); await setOpt('btnSize', 80); await shut(); await page.waitForTimeout(600);
+    assert(Math.abs((await sizes()).atk / usual.atk - .8) < .03, 'buttons shrink too'); await shot('sizes-small');
+    await openSettings(); await setOpt('hudSize', 100); await setOpt('btnSize', 100); await shut();
+
     /* A core falls: VICTORY shows, then the results, and the finale clears itself away. */
     await page.evaluate(() => { const G = LB.G, c = G.units.find(u => u.kind === 'core' && u.team !== G.me.team); G.invuln = () => false; G.dmg(G.me, c, 1e7, 'true', {}); });
     await page.waitForSelector('#finale.win', { timeout: 90000 }); assert.strictEqual(await page.getAttribute('#finale h2', 'aria-label'), 'VICTORY'); await shot('victory');

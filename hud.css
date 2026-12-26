@@ -81,3 +81,13 @@
 .pb::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 #hud #tools .rb::after,#hud #cartBtn::after{content:"";position:absolute;inset:-4px}
 #hud #map{width:96px;height:96px}
+
+/* ---------- The player's own sizes (Settings) ---------- */
+#hud #map,#hud #score{scale:var(--hud,1);transform-origin:0 0}
+#hud #tools{left:calc(8px + var(--sl) + 104px*var(--hud,1));scale:var(--hud,1);transform-origin:0 0}
+#hud #cartBtn,#hud #shopBtn,#hud #listBtn,#hud #quick{scale:var(--hud,1);transform-origin:100% 0}
+#hud #shopBtn{right:calc(8px + var(--sr) + 38px*var(--hud,1))}
+#hud #listBtn{top:calc(8px + var(--st) + 38px*var(--hud,1))}
+#hud #quick{top:calc(8px + var(--st) + 70px*var(--hud,1))}
+/* The pad and the middle row are points in a corner and at the bottom: scaling them moves and sizes every button. */
+#hud #pad,#hud #mid{scale:var(--btn,1);transform-origin:0 0}
