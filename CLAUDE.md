@@ -65,6 +65,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
 - No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
 - Text and buttons are small.
+- Buttons are tournament style, not toy-like (Jed): two corners cut (the `--frame` and `--frame-gold` border images in `theme.css`, gold for the chosen one), flat dark steel, thin metal edge, condensed capitals (`--btnf`, Barlow Condensed). No glossy highlights, pill shapes or thick drop shadows. Match controls stay round.
 - Menu and panel sizes come from the tokens at the top of `style.css` (`--h-btn`, `--h-btn-sm`, `--h-row`, `--gap*`, `--r*`, `--fs-*`, `--panel-w`). Change a token or the one rule for a component; do not add a second override further down. Side panels are as tall as their content and scroll with a faded foot. The match HUD has its own sizes.
 - Buttons are 40px tall (32px inside panels) with 8px between them. In the match HUD: 30px tools, 54px attack, 40px skills, 30px attack modes, 32px recall, Mend and spell at the bottom middle, with a few pixels of extra tap room around each.
 - The match HUD has no health and mana bar at the bottom and no champion portraits in the top strip (Jed removed both).
