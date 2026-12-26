@@ -28,6 +28,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `models.js` shape builder, minions, monsters and buildings.
 - `terrain.js` ground, river, trees, rocks and grass.
 - `heroes.js` the ten hero models (`HERO_MODELS`), `heroRig` and `poseRig`.
+- `fxkit.js`  what the effects are made of: shaped particles, shockwaves, light pillars, crystals, rubble, blade sweeps, lightning, shot trails, status auras. Low graphics thins it out. Don't dispose per-effect materials (the shader would rebuild).
 - `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
 - `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
@@ -58,6 +59,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
 - Text and buttons are small.
 - Buttons are 40px tall (32px inside panels) with 8px between them. In the match HUD: 36px tools, 64px attack, 46px skills, 36px recall, Mend and spell at the bottom middle.
+- Buttons on the match screen must work while the joystick is held: a second finger sends no `click`, so `ui.js` makes one. Test taps with two fingers.
 - Never linear animation: ease-out, 200 to 300 ms. Stagger list items by a few milliseconds. Pressed buttons scale to 0.96 and spring back.
 - Menus open from the button that was tapped.
 

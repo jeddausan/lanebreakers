@@ -124,6 +124,14 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert(right[0] > .99 && Math.abs(right[1]) < .01, 'dragging down the phone walks right, got ' + right);
     assert(down[1] < -.99 && Math.abs(down[0]) < .01, 'dragging left on the phone walks down, got ' + down);
     if (shots) await phone.screenshot({ path: path.join(shots, 'upright-phone.png') });
+    /* With a thumb on the joystick, a second finger can still press a button, and presses it once. */
+    await game.evaluate(() => { LB.G.me.gold = 9000; }); await game.waitForSelector('#quick:not([hidden])'); await phone.waitForTimeout(400);
+    const quick = await game.locator('#quick').boundingBox(), thumb = { x: 100, y: 220, id: 0 }, other = { x: quick.x + quick.width / 2, y: quick.y + quick.height / 2, id: 1 };
+    const fingers = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), items = () => game.evaluate(() => LB.G.me.items.length), had = await items();
+    await fingers('touchStart', [{ x: 100, y: 120, id: 0 }]); await fingers('touchMove', [thumb]); await fingers('touchStart', [thumb, other]); await phone.waitForTimeout(90); await fingers('touchEnd', [other]); await phone.waitForTimeout(500);
+    assert.strictEqual(await items(), had + 1, 'the suggested item can be bought while moving');
+    assert(await game.evaluate(() => Math.hypot(LB.G.input.mx, LB.G.input.my) > .9), 'the hero keeps walking while the other finger taps');
+    await fingers('touchEnd', []);
     await game.evaluate(() => { LB.G.me.gold = 3000; LB.openShop(); }); await phone.waitForTimeout(600);
     const scrolled = () => game.evaluate(() => document.querySelector('#sheet .body').scrollTop);
     await touch('touchStart', 120, 700); for (let i = 1; i <= 8; i++) { await touch('touchMove', 120 + i * 15, 700); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);

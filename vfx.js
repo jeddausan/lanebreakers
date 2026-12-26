@@ -1,5 +1,5 @@
 /* Lanebreakers - a signature effect for every ability and battle spell, plus weapon swings and muzzle flashes.
-   Drawing only: the view hands in its effect tools. */
+   Drawing only: the view hands in its effect tools, and FXKit supplies the shapes. */
 'use strict';
 const VFX = (() => {
   const TAU = Math.PI * 2, rnd = Math.random;
@@ -19,53 +19,67 @@ const VFX = (() => {
   };
   const SPELL = { blink: ['#8fc4ff', '#ffffff', 'vanish'], smite: ['#ffd23a', '#fff6c8', 'strike'], mend: ['#6dff8a', '#d8ffd8', 'heal'], finish: ['#ff3a3a', '#ffb0a0', 'strike'], sprint: ['#5fd8f0', '#ffffff', 'gale'], cleanse: ['#c8a8ff', '#ffffff', 'flare'], ward: ['#ffd86a', '#fff6c8', 'guard'] };
 
-  function play(K, move, c, d, x, y, a, ult) {
-    const { decal, puff, column, light, spark, streak } = K, n = parseInt(c.slice(1), 16), m = parseInt(d.slice(1), 16), fx = Math.cos(a), fy = Math.sin(a), big = ult ? 1.5 : 1;
-    const around = (count, r, f) => { for (let i = 0; i < count; i++) { const q = i / count * TAU; f(x + Math.cos(q) * r, y + Math.sin(q) * r, q, i); } };
-    decal('rune', n, x, y, 4.2 * big, 4.2 * big, a, ult ? .9 : .5, { spin: ult ? 2.6 : 1.6, from: .45, hold: 1, op: .95 });
-    light(x, y, n, ult ? 5 : 2.6, ult ? .7 : .35);
-    if (ult) { column(x, y, n, .7, 1.7); decal('ring', m, x, y, 13, 13, 0, .65, { from: .15 }); }
+  const num = c => parseInt(c.slice(1), 16);
+  function play(K, move, c, d, u, x, y, a, ult) {
+    const { decal, light, spark, streak, shake } = K, F = FXKit, E = F.emit, n = num(c), m = num(d), fx = Math.cos(a), fy = Math.sin(a);
+    const ahead = (r, side = 0) => [x + fx * r - fy * side, y + fy * r + fx * side];
+    /* Every cast: a turning circle underfoot and a flash at the hands. */
+    decal('magic', n, x, y, ult ? 7.5 : 4, ult ? 7.5 : 4, a, ult ? 1 : .55, { spin: ult ? 2.4 : 1.8, from: .4, hold: 1, op: .9 });
+    spark(x + fx * .8, y + fy * .8, 2, n, ult ? 3.6 : 2.2, .18); light(x, y, n, ult ? 5 : 2.6, ult ? .7 : .35);
+    E(x, y, .3, { n: ult ? 26 : 10, c: n, c2: m, shape: 'star', mode: 'ring', radius: ult ? 2.2 : 1.1, speed: .6, up: 3, grav: 1, size: .7, life: .7 });
+    if (ult) {
+      F.pillar(x, y, n, 1.3, 1); F.flash(n, .2); shake(.3, x, y);
+      E(x, y, 1.4, { n: 60, c: m, c2: n, shape: 'spark', mode: 'implode', radius: 6, life: .4, size: 1.3, grav: 0, drag: 0 });
+      decal('rays', m, x, y, 12, 12, 0, .8, { spin: .9, from: .3, op: .7 });
+      F.later(.34, () => { decal('shock', m, x, y, 13, 13, 0, .6, { from: .1 }); F.dome(x, y, 5, n, .55); });
+    }
     switch (move) {
-      case 'stomp': decal('burst', m, x + fx * 2, y + fy * 2, 4, 4, a, .45); around(12, 1.2, (X, Y) => puff(X, Y, .2, 0x9a8468, 2, 3, .6, .9, -9, 5)); break;
-      case 'guard': around(10, 1.5, (X, Y) => puff(X, Y, .3, n, 2, .2, .8, .6, 2, 2.6)); decal('ring', m, x, y, 4, 4, 0, .5, { z: 1.8 }); break;
-      case 'leap': puff(x, y, .3, m, 24, 6, .6, 1, -9, 4); decal('burst', n, x, y, 6, 6, 0, .5); break;
-      case 'flare': spark(x + fx, y + fy, 2.2, m, 3.4, .25); puff(x, y, 1.8, n, 14, 3, .5, .6, -2, 2); break;
-      case 'heal': around(14, 1.7, (X, Y, q, i) => puff(X, Y, .2 + i * .1, i % 2 ? n : m, 2, .15, 1.1, .55, 2.5, 1.5)); column(x, y, n, .6, 1.1); break;
-      case 'dawn': around(16, 3, (X, Y) => { streak(x, y, X, Y, n, .18, .5, 1.2); puff(X, Y, .4, m, 2, 1, .8, .7, 2, 2); }); break;
-      case 'cleave': decal('swoosh', n, x + fx * 1.6, y + fy * 1.6, 7, 7, a, .32, { z: 1.4, from: .7, spin: -5 }); puff(x + fx * 2.5, y + fy * 2.5, 1, m, 14, 6, .4, .5, -6, 3); break;
-      case 'rush': streak(x, y, x + fx * 6, y + fy * 6, n, 1.3, .35, 1); around(8, .8, (X, Y) => puff(X, Y, .2, m, 2, 3, .5, .9, -5, 2)); break;
-      case 'fury': around(12, 1.3, (X, Y) => puff(X, Y, .2, n, 4, .3, .9, 1, 4, 4)); decal('burst', m, x, y, 7, 7, 0, .6); break;
-      case 'throw': streak(x, y, x + fx * 5, y + fy * 5, m, .25, .3, 1.5); puff(x + fx, y + fy, 1.5, n, 10, 4, .35, .5, -3, 1); break;
-      case 'tide': decal('swoosh', n, x + fx * 2, y + fy * 2, 8, 8, a, .45, { z: .5, from: .5, spin: -4 }); for (let i = 0; i < 26; i++) { const q = a + (rnd() - .5) * 1.8, r = 1 + rnd() * 4; puff(x + Math.cos(q) * r, y + Math.sin(q) * r, .2, rnd() < .5 ? n : m, 1, 1.4, .6, .8, -8, 4); } break;
-      case 'mark': decal('sel', m, x + fx * 3, y + fy * 3, 3, 3, 0, .6, { from: 1.8 }); spark(x, y, 2.6, n, 3, .3); break;
-      case 'streak': streak(x, y, x + fx * 7, y + fy * 7, n, .9, .35, 1.3); streak(x, y, x + fx * 7, y + fy * 7, m, .25, .45, 1.3); puff(x, y, 1, n, 12, 3, .5, .8, 0, 1); break;
-      case 'fan': for (let i = -3; i <= 3; i++) { const q = a + i * .2; streak(x, y, x + Math.cos(q) * 5, y + Math.sin(q) * 5, i % 2 ? n : m, .18, .3, 1.3); } break;
-      case 'eclipse': decal('disc', m, x, y, 8, 8, 0, .7, { dark: 1, from: .4, op: .8 }); puff(x, y, 1.6, n, 30, 5, .7, .8, 0, 1); break;
-      case 'gale': for (let i = 0; i < 24; i++) { const q = rnd() * TAU, r = .4 + rnd() * 1.6; puff(x + Math.cos(q) * r, y + Math.sin(q) * r, .2 + i * .09, i % 3 ? n : m, 1, 2.4, .55, .45, 1, 1); } decal('spin', n, x, y, 4, 4, 0, .4, { spin: -18, z: .9 }); break;
-      case 'vanish': puff(x, y, 1.2, n, 26, 3.5, .7, 1.2, 1, 1.5); spark(x, y, 1.8, m, 4, .2); break;
-      case 'tempest': for (let i = 0; i < 6; i++) decal('swoosh', i % 2 ? n : m, x, y, 8, 8, i * 1.05, .5, { z: .5 + i * .35, spin: -11, from: .5 }); break;
-      case 'embers': puff(x + fx, y + fy, 1.8, n, 18, 3, .7, .7, 2, 2); spark(x + fx, y + fy, 2.2, m, 2.8, .25); break;
-      case 'kindle': around(10, 1.4, (X, Y) => puff(X, Y, .2, n, 3, .3, .8, .8, 3, 3)); puff(x, y, .5, m, 12, 2, .8, .6, 2, 3); break;
-      case 'inferno': around(18, 2.6, (X, Y, q) => { puff(X, Y, .2, q % 1 < .5 ? n : m, 5, .6, 1.1, 1.2, 4, 4); }); decal('burst', m, x, y, 9, 9, 0, .7); break;
-      case 'shards': for (let i = -2; i <= 2; i++) streak(x, y, x + Math.cos(a + i * .18) * 3.4, y + Math.sin(a + i * .18) * 3.4, n, .14, .25, 1.6); puff(x + fx, y + fy, 1.6, m, 14, 3, .5, .45, -5, 2); break;
-      case 'frost': decal('burst', n, x, y, 6, 6, 0, .7); around(12, 1.8, (X, Y) => puff(X, Y, .2, m, 3, 1, .8, .7, -2, 2)); break;
-      case 'whiteout': for (let i = 0; i < 70; i++) { const q = rnd() * TAU, r = rnd() * 6; puff(x + Math.cos(q) * r, y + Math.sin(q) * r, 1 + rnd() * 4, i % 3 ? n : m, 1, 3, 1.2, .5, -2, 0); } break;
-      case 'muzzle': spark(x + fx * 1.4, y + fy * 1.4, 2.1, n, 3, .14); puff(x + fx * 1.4, y + fy * 1.4, 2.1, m, 14, 5, .3, .5, -5, 1); light(x + fx * 1.4, y + fy * 1.4, n, 3, .18); break;
-      case 'dust': around(10, .6, (X, Y) => puff(X, Y, .2, n, 2, 3, .55, 1, -3, 1.5)); streak(x, y, x + fx * 4, y + fy * 4, m, .5, .25, .6); break;
-      case 'barrage': for (let i = 0; i < 5; i++) setTimeout(() => { const q = a + (rnd() - .5) * .4; spark(x + Math.cos(q) * 1.5, y + Math.sin(q) * 1.5, 2.1, n, 3.2, .12); puff(x + Math.cos(q) * 1.5, y + Math.sin(q) * 1.5, 2.1, m, 8, 6, .3, .5, -5, 1); }, i * 110); break;
-      case 'quiver': around(8, 1.2, (X, Y) => streak(X, Y, X + (X - x) * .3, Y + (Y - y) * .3, n, .16, .45, 2)); puff(x, y, 2, m, 14, 2, .7, .45, 1, 2); break;
-      case 'briar': decal('burst', n, x + fx * 3, y + fy * 3, 5, 5, a, .6); for (let i = 0; i < 24; i++) puff(x + rnd() * 3 - 1.5, y + rnd() * 3 - 1.5, .2, i % 2 ? n : m, 1, 2, .9, .5, -4, 3); break;
-      case 'skyfall': column(x, y, n, .5, .5); streak(x, y, x + fx * 9, y + fy * 9, m, .5, .5, 1.6); puff(x, y, 3, n, 24, 4, .8, .6, -4, 3); break;
-      case 'strike': spark(x + fx * 2, y + fy * 2, 2, m, 5, .25); decal('burst', n, x + fx * 2, y + fy * 2, 4, 4, a, .4); break;
+      case 'stomp': { const [X, Y] = ahead(1.6); decal('fissure', m, X, Y, 4.5, 4.5, a, 1, { hold: 1 }); F.rocks(X, Y, 10, 5); E(X, Y, .3, { dust: 1, shape: 'smoke', n: 10, c: 0xb9a282, mode: 'ring', radius: .5, speed: 7, drag: 3, size: 2, grow: 1.7, life: .7, alpha: .6 }); shake(.3, x, y); break; }
+      case 'guard': F.crystals(x, y, 1.9, m === 0xe8f8ff ? 0xb8c4d2 : m, 11, 1.1, { glow: .25, h: 1.1 }); F.dome(x, y, 2.6, n, .6); E(x, y, .4, { n: 24, c: n, c2: m, shape: 'shard', mode: 'ring', radius: 1.6, speed: .4, up: 4, grav: -3, size: .6, life: .9 }); break;
+      case 'leap': F.rocks(x, y, 9, 5); E(x, y, .2, { dust: 1, shape: 'smoke', n: 14, c: 0xb9a282, mode: 'ring', radius: .4, speed: 8, drag: 3, size: 2.2, grow: 1.8, life: .8, alpha: .6 }); E(x, y, .5, { n: 26, c: n, shape: 'spark', mode: 'disc', radius: 1, speed: .5, up: 14, grav: -8, size: 1.4, life: .5 }); break;
+      case 'flare': { const [X, Y] = ahead(1.4); spark(X, Y, 1.8, 0xffffff, 3.4, .16); decal('rays', n, X, Y, 4, 4, 0, .4, { spin: 3 }); E(X, Y, 1.6, { n: 26, c: m, c2: n, shape: 'star', mode: 'cone', dir: a, arc: 1.1, speed: 9, drag: 3, up: 1, grav: -2, size: .9, life: .55 }); break; }
+      case 'heal': F.pillar(x, y, n, 1.1, .8, 9); decal('shock', n, x, y, 9, 9, 0, .7, { from: .1 }); E(x, y, .6, { n: 40, c: m, c2: n, mode: 'ring', radius: .5, speed: 16, drag: 2.4, up: .5, grav: 0, size: .9, life: .7 }); E(x, y, .2, { n: 30, c: n, c2: m, shape: 'star', mode: 'disc', radius: 2.6, up: 3.5, speed: .3, grav: .5, size: .9, life: 1.1 }); break;
+      case 'dawn': decal('rays', n, x, y, 17, 17, 0, 1.1, { spin: .7, from: .2, op: .8 }); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU, X = x + Math.cos(q) * 4.5, Y = y + Math.sin(q) * 4.5; F.later(i * .05, () => { F.pillar(X, Y, n, .5, .9, 10); E(X, Y, .3, { n: 8, c: m, shape: 'star', up: 4, speed: 1, grav: 0, size: .9, life: .8 }); }); } break;
+      case 'cleave': for (let i = 0; i < 3; i++) F.slash(x, y, .8 + i * .45, a + i * 2.1, 4.2 - i * .4, i === 1 ? m : n, .42, { arc: 4.4 }); E(x, y, 1, { n: 34, c: m, c2: n, shape: 'spark', mode: 'ring', radius: 2.6, speed: 9, drag: 3, up: 2, grav: -8, size: 1.2, life: .45 }); shake(.2, x, y); break;
+      case 'rush': for (let i = 0; i < 5; i++) F.later(i * .055, () => { const [X, Y] = ahead(i * 1.4); E(X, Y, .3, { dust: 1, shape: 'smoke', n: 5, c: 0xcbb089, speed: 2, up: 1.5, size: 1.8, grow: 1.8, life: .6, alpha: .55 }); E(X, Y, 1, { n: 8, c: m, c2: n, shape: 'spark', mode: 'cone', dir: a + Math.PI, arc: 1.4, speed: 9, up: 2, size: 1.1, life: .35 }); if (i % 2) F.slash(X, Y, 1.3, a, 2.4, n, .24, { arc: 1.9 }); }); streak(x, y, x + fx * 7, y + fy * 7, n, 1.6, .4, 1); break;
+      case 'fury': F.pillar(x, y, n, 1.2, .9, 9); decal('shock', n, x, y, 8, 8, 0, .55, { from: .1 }); F.dome(x, y, 3.2, n, .5); E(x, y, .2, { n: 46, c: m, c2: 0x501000, mode: 'ring', radius: 1.2, speed: .6, up: 7, grav: 2, size: 1.4, life: .8 }); shake(.3, x, y); break;
+      case 'throw': { const [X, Y] = ahead(1.5); spark(X, Y, 1.4, 0xffffff, 2.6, .14); E(X, Y, 1.3, { n: 26, c: m, c2: n, shape: 'spark', mode: 'cone', dir: a, arc: .8, speed: 12, up: 2, grav: -12, size: 1, life: .4 }); E(x, y, .2, { n: 14, c: n, shape: 'ring', mode: 'disc', radius: 1.2, up: 1.5, speed: 1, grav: -5, size: .6, life: .5 }); break; }
+      case 'tide': for (let i = 0; i < 3; i++) F.later(i * .06, () => F.slash(x, y, .5 + i * .35, a, 2.6 + i * 1.5, i === 1 ? m : n, .46, { arc: 2.3, width: .5, reverse: i % 2 })); E(x, y, .4, { n: 46, c: m, c2: n, mode: 'cone', dir: a, arc: 1.8, speed: 13, drag: 2.4, up: 4, grav: -13, size: .8, life: .65 }); E(x, y, .3, { dust: 1, shape: 'smoke', n: 10, c: 0xbfeeee, mode: 'cone', dir: a, arc: 1.8, speed: 9, drag: 3, size: 1.8, grow: 1.6, life: .6, alpha: .4 }); break;
+      case 'mark': { const [X, Y] = ahead(3); decal('magic', 0xff5a3a, X, Y, 3.4, 3.4, 0, .8, { spin: -5, from: 1.7 }); E(x, y, 1.6, { n: 30, c: n, c2: m, shape: 'spark', mode: 'implode', radius: 3, life: .28, size: 1.2, grav: 0, drag: 0 }); F.later(.2, () => F.slash(X, Y, 2.2, a, 2.4, m, .3, { arc: 2.6, tilt: .7 })); break; }
+      case 'streak': streak(x, y, x + fx * 7, y + fy * 7, n, 1.2, .4, 1.3); streak(x, y, x + fx * 7, y + fy * 7, m, .3, .5, 1.3); for (let i = 0; i < 6; i++) F.later(i * .035, () => { const [X, Y] = ahead(i * 1.2); E(X, Y, 1.2, { n: 7, c: m, c2: n, speed: 1.2, up: .6, grav: 0, size: 1.1, life: .45 }); E(X, Y, .9, { dust: 1, shape: 'smoke', n: 2, c: 0x2a1a50, speed: .6, size: 2, grow: 1.5, life: .55, alpha: .6 }); }); F.later(.18, () => { const [X, Y] = ahead(6); F.slash(X, Y, 1.4, a, 2.2, m, .3, { arc: 3, tilt: .5 }); }); break;
+      case 'fan': for (let i = -2; i <= 2; i++) { const q = a + i * .15; streak(x, y, x + Math.cos(q) * 4, y + Math.sin(q) * 4, i % 2 ? n : m, .2, .25, 1.3); E(x + Math.cos(q), y + Math.sin(q), 1.3, { n: 5, c: m, c2: n, shape: 'spark', mode: 'cone', dir: q, arc: .15, speed: 16, drag: 2, up: 0, grav: 0, size: 1.3, life: .3 }); } F.slash(x, y, 1.3, a, 2.2, n, .26, { arc: 1.8 }); break;
+      case 'eclipse': decal('disc', m, x, y, 8, 8, 0, .8, { dark: 1, from: .4, op: .75 }); E(x, y, 1.2, { n: 40, c: n, c2: 0x200860, shape: 'glow', mode: 'implode', radius: 4, life: .35, size: 1.4, grav: 0, drag: 0 }); E(x, y, .8, { dust: 1, shape: 'smoke', n: 16, c: 0x1c0f38, mode: 'disc', radius: 1.2, speed: 2, up: 2, size: 2.6, grow: 1.8, life: .9, alpha: .7 }); break;
+      case 'gale': decal('swirl', n, x, y, 4.5, 4.5, 0, .5, { spin: -14, z: .9 }); E(x, y, .5, { n: 22, c: m, c2: n, shape: 'leaf', mode: 'ring', radius: 1.3, speed: 4, up: 3, grav: -3, size: .7, life: .7 }); F.slash(x, y, 1.2, a, 2.8, n, .3, { arc: 2.6 }); break;
+      case 'vanish': E(x, y, 1, { dust: 1, shape: 'smoke', n: 16, c: n, mode: 'disc', radius: .9, speed: 2.4, up: 1.6, size: 2.4, grow: 1.8, life: .8, alpha: .55 }); E(x, y, .6, { n: 24, c: m, c2: n, shape: 'leaf', mode: 'ring', radius: .8, speed: 3, up: 4, grav: -4, size: .65, life: .8 }); spark(x, y, 1.6, m, 4, .2); break;
+      case 'tempest': for (let i = 0; i < 9; i++) F.later(i * .17, () => { const q = i * 2.4, r = 1 + (i % 3); F.slash(x + Math.cos(q) * r, y + Math.sin(q) * r, .8 + (i % 4) * .4, q, 3.2, i % 2 ? n : m, .34, { arc: 3.4, tilt: (i % 3 - 1) * .5, reverse: i % 2 }); E(x, y, .5, { n: 10, c: n, shape: 'leaf', mode: 'ring', radius: 2 + (i % 3) * 1.5, speed: 3, up: 3, grav: -3, size: .7, life: .7 }); }); decal('swirl', n, x, y, 13, 13, 0, 1.7, { spin: -9, hold: 1, op: .6, z: .2 }); break;
+      case 'embers': { const [X, Y] = ahead(1.3); spark(X, Y, 1.8, 0xfff2c0, 3, .16); E(X, Y, 1.6, { n: 30, c: 0xffe9a0, c2: n, shape: 'ember', mode: 'cone', dir: a, arc: 1.2, speed: 8, drag: 2.5, up: 2.5, grav: -3, size: .8, life: .6 }); break; }
+      case 'kindle': E(x + fx, y + fy, 2, { n: 30, c: m, c2: n, shape: 'ember', mode: 'implode', radius: 2.4, life: .28, size: .8, grav: 0, drag: 0 }); F.later(.28, () => spark(x + fx, y + fy, 2, 0xffe0a0, 3, .2)); E(x, y, .2, { n: 16, c: n, c2: 0x601800, mode: 'ring', radius: 1.2, speed: .3, up: 4, grav: 2, size: 1, life: .6 }); break;
+      case 'inferno': E(x, y, .2, { n: 80, c: 0xffe9a0, c2: n, mode: 'ring', radius: 2.6, speed: 1.4, up: 7, grav: 2, size: 1.6, life: .9 }); E(x, y, .5, { n: 30, c: m, shape: 'ember', mode: 'disc', radius: 4, speed: 2, up: 9, grav: -6, size: .7, life: 1.1 }); decal('scorch', 0x200c04, x, y, 7, 7, 0, 1.8, { grow: 0, dark: 1, op: .5 }); shake(.45, x, y); break;
+      case 'shards': { E(x + fx, y + fy, 1.5, { n: 28, c: m, c2: n, shape: 'shard', mode: 'cone', dir: a, arc: .9, speed: 13, drag: 2.6, up: 1.5, grav: -8, size: .8, life: .45 }); decal('frost', n, x + fx * 1.5, y + fy * 1.5, 3.4, 3.4, a, .8, { hold: 1 }); for (let i = -2; i <= 2; i++) streak(x, y, x + Math.cos(a + i * .18) * 3.4, y + Math.sin(a + i * .18) * 3.4, n, .14, .25, 1.6); break; }
+      case 'frost': F.crystals(x, y, 1.6, 0xcdeeff, 9, .9, { glow: .7 }); E(x, y, 1, { n: 26, c: m, c2: n, shape: 'star', mode: 'disc', radius: 1.6, speed: 2, up: 2, grav: -2, size: .9, life: .8 }); break;
+      case 'whiteout': F.dome(x, y, 6.5, n, .8); decal('frost', n, x, y, 14, 14, 0, 2.2, { from: .2, hold: 1, op: .7 }); E(x, y, 1, { n: 100, c: 0xffffff, c2: n, shape: 'star', mode: 'ring', radius: .8, speed: 17, drag: 2.4, up: 3, grav: -4, size: 1, life: .9 }); break;
+      case 'muzzle': { const X = x + fx * 1.4, Y = y + fy * 1.4; spark(X, Y, 2.1, 0xfff6d0, 3.2, .1); spark(X, Y, 2.1, n, 4, .16); E(X, Y, 2.1, { n: 20, c: 0xfff6d0, c2: m, shape: 'spark', mode: 'cone', dir: a, arc: .9, speed: 17, drag: 4, up: 1, grav: -6, size: 1.2, life: .3 }); E(X, Y, 2, { dust: 1, shape: 'smoke', n: 5, c: 0xb8b0a4, mode: 'cone', dir: a, speed: 3, up: 1.5, size: 1.3, grow: 2, life: .7, alpha: .45 }); light(X, Y, n, 3, .18); shake(.12, x, y); break; }
+      case 'dust': E(x, y, .2, { dust: 1, shape: 'smoke', n: 14, c: 0xcbb089, mode: 'ring', radius: .3, speed: 5, drag: 3, size: 1.7, grow: 1.8, life: .65, alpha: .6 }); streak(x, y, x + fx * 4, y + fy * 4, m, .7, .25, .6); E(x, y, .8, { n: 10, c: m, shape: 'spark', mode: 'cone', dir: a + Math.PI, arc: 1, speed: 8, up: 1, size: 1, life: .3 }); break;
+      case 'barrage': for (let i = 0; i < 14; i++) F.later(i * .13, () => { if (u.dead || u.stun) return; const q = a + (rnd() - .5) * .4, X = (u.rx ?? u.x) + Math.cos(q) * 1.5, Y = (u.ry ?? u.y) + Math.sin(q) * 1.5; spark(X, Y, 2.1, i % 2 ? n : 0xfff6d0, 3.4, .1); E(X, Y, 2.1, { n: 9, c: 0xfff6d0, c2: m, shape: 'spark', mode: 'cone', dir: q, arc: .5, speed: 16, drag: 4, up: 1, size: 1.1, life: .24 }); E(X, Y, 1.8, { n: 1, c: 0xffd060, shape: 'shard', mode: 'cone', dir: a + 1.8, speed: 3, up: 5, grav: -20, drag: 0, size: .35, life: .6 }); light(X, Y, n, 2.4, .1); shake(.14, X, Y); }); break;
+      case 'quiver': decal('rays', n, x, y, 5, 5, 0, .5, { spin: -3 }); E(x, y, .3, { n: 26, c: n, c2: m, shape: 'leaf', mode: 'ring', radius: 1.3, speed: .8, up: 5, grav: -2, size: .7, life: .9 }); E(x, y, 1, { n: 14, c: m, c2: n, shape: 'spark', mode: 'disc', radius: 1, speed: .2, up: 9, grav: 0, size: 1.4, life: .5 }); break;
+      case 'briar': E(x + fx * 1.4, y + fy * 1.4, 1.2, { n: 26, c: n, c2: m, shape: 'leaf', mode: 'cone', dir: a, arc: 1.3, speed: 9, drag: 2.4, up: 3, grav: -8, size: .7, life: .7 }); F.crystals(x + fx * 1.8, y + fy * 1.8, 1, 0x5f7f24, 6, .7, { glow: .15, h: .8, shatter: false }); break;
+      case 'skyfall': F.pillar(x, y, n, .7, .6); streak(x, y, x + fx * 11, y + fy * 11, m, 1, .55, 1.6); streak(x, y, x + fx * 14, y + fy * 14, 0xffffff, .25, .45, 1.6); E(x + fx, y + fy, 1.8, { n: 36, c: 0xffffff, c2: n, shape: 'spark', mode: 'cone', dir: a, arc: 1.4, speed: 18, drag: 4, up: 2, size: 1.4, life: .4 }); shake(.35, x, y); break;
+      case 'strike': { const [X, Y] = ahead(2); F.lightning(X, Y, 14, X, Y, .2, m, .32, .26); F.lightning(X + 1, Y, 12, X, Y, .2, n, .24, .12); spark(X, Y, 1, n, 3.4, .22); decal('shock', n, X, Y, 4.4, 4.4, 0, .4, { from: .1 }); E(X, Y, .4, { n: 22, c: m, c2: n, shape: 'spark', speed: 11, up: 5, grav: -14, size: 1, life: .45 }); shake(.2, x, y); break; }
     }
   }
-  function cast(K, u, i, x, y, a, ult) { const s = i === 3 ? SPELL[u.spell] : HERO[u.hero] && HERO[u.hero][i]; if (s) play(K, s[2], s[0], s[1], x, y, a, ult); }
+  function cast(K, u, i, x, y, a, ult) { const s = i === 4 ? SPELL.mend : i === 3 ? SPELL[u.spell] : HERO[u.hero] && HERO[u.hero][i]; if (s) play(K, s[2], s[0], s[1], u, x, y, a, ult); }
+  const color = hero => num(HERO[hero] ? HERO[hero][0][0] : '#fff0c0');
   /* The visible part of a basic attack. */
   function attack(K, u, x, y, a, rig) {
-    const c = parseInt(HERO[u.hero][0][0].slice(1), 16), fx = Math.cos(a), fy = Math.sin(a);
-    if (!rig.ranged) K.decal('swoosh', c, x + fx * 1.2, y + fy * 1.2, rig.big ? 5 : 3.8, rig.big ? 5 : 3.8, a, .26, { z: 1.7, from: .65, spin: -7 });
-    else { const Y = y + fy * 1.2, X = x + fx * 1.2; K.spark(X, Y, 2.2, c, rig.two ? 2 : 1.5, .12); K.light(X, Y, c, 1.4, .14); }
+    const c = color(u.hero), fx = Math.cos(a), fy = Math.sin(a), E = FXKit.emit;
+    if (!rig.ranged) {
+      u.swing = !u.swing; FXKit.slash(x, y, 1.6, a, rig.big ? 3 : 2.4, c, .24, { arc: 2.3, reverse: u.swing, tilt: u.swing ? .35 : -.35 });
+      E(x + fx * 1.8, y + fy * 1.8, 1.3, { n: 6, c: 0xfff0d0, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1.6, speed: 8, up: 2, grav: -8, size: .9, life: .28 });
+    } else {
+      const X = x + fx * 1.2, Y = y + fy * 1.2; K.spark(X, Y, 2.2, c, rig.two ? 2.2 : 1.7, .12); K.spark(X, Y, 2.2, 0xffffff, .9, .08); K.light(X, Y, c, 1.4, .14);
+      E(X, Y, 2.1, { n: 7, c: 0xffffff, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1, speed: 9, drag: 4, up: .6, size: .9, life: .22 });
+    }
   }
-  return { cast, attack, has: (hero, i) => !!(HERO[hero] && HERO[hero][i]), SPELL };
+  return { cast, attack, color, has: (hero, i) => !!(HERO[hero] && HERO[hero][i]), SPELL };
 })();
 globalThis.VFX = VFX;
