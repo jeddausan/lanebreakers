@@ -11,7 +11,7 @@ const GFX = (() => {
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     const gl = R.getContext(); can = R.capabilities.isWebGL2 && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qscene = new THREE.Scene(); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qscene.add(quad);
-    M_EXTRACT.m = pass('uniform sampler2D t;uniform vec2 px;varying vec2 v;void main(){vec3 c=(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v-vec2(px.x,-px.y)).rgb)*.25;float b=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.,1.7,b),1.);}', { t: { value: null }, px: { value: new THREE.Vector2() } });
+    M_EXTRACT.m = pass('uniform sampler2D t;uniform vec2 px;varying vec2 v;void main(){vec3 c=(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v-vec2(px.x,-px.y)).rgb)*.25;float b=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.15,2.1,b),1.);}', { t: { value: null }, px: { value: new THREE.Vector2() } });
     M_EXTRACT.blur = pass('uniform sampler2D t;uniform vec2 d;varying vec2 v;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}', { t: { value: null }, d: { value: new THREE.Vector2() } });
     M_EXTRACT.out = pass(`uniform sampler2D t,b0,b1,b2;uniform float hurt;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
