@@ -59,7 +59,7 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
     <button id="shopBtn" type="button" aria-haspopup="true"><span></span><b id="gold">0</b></button>
     <button id="quick" type="button" hidden></button>
     <div id="banner"></div><div id="tip" role="status"></div><div id="coach"></div>
-    <div id="cancel">Cancel skill</div>
+    <div id="cancel"><i></i><span>Cancel</span></div>
     <div id="watchBar" hidden><span></span><button id="stopWatch" class="btn pale" type="button">Stop watching</button></div>
     <div id="pad"></div>
     <div id="mid"></div>
@@ -74,11 +74,11 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
   <section id="sheet" class="pop" hidden></section>
   <div id="load">
     <div class="emblem"><i class="flash"></i><svg id="crest" viewBox="0 0 120 132" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffedb8"/><stop offset=".55" stop-color="#d9a640"/><stop offset="1" stop-color="#8d5f14"/></linearGradient></defs>
-      <path class="draw hex" pathLength="1" d="M60 4 112 34v64l-52 30L8 98V34Z" stroke="url(#lg)" stroke-width="6"/>
+      <defs></defs>
+      <path class="draw hex" pathLength="1" d="M60 4 112 34v64l-52 30L8 98V34Z" stroke="#e0b454" stroke-width="6"/>
       <g stroke="#8fa4d8" stroke-width="5"><path class="draw" style="--d:200ms" pathLength="1" d="M32 94V38h56"/><path class="draw" style="--d:260ms" pathLength="1" d="M32 94 88 38"/><path class="draw" style="--d:320ms" pathLength="1" d="M32 94h56V38"/></g>
       <circle class="dot" style="--d:420ms" cx="32" cy="94" r="8" fill="#3f8cff"/><circle class="dot" style="--d:480ms" cx="88" cy="38" r="8" fill="#f0503c"/>
-      <path class="bolt" d="M28 40 70 58 60 65 94 92 50 76 62 68Z" fill="url(#lg)" stroke="#fff3c8" stroke-width="2"/>
+      <path class="bolt" d="M28 40 70 58 60 65 94 92 50 76 62 68Z" fill="#e0b454" stroke="#fff3c8" stroke-width="2"/>
     </svg></div>
     <h2 class="word" aria-label="Lanebreakers"><span style="--i:0">L</span><span style="--i:1">a</span><span style="--i:2">n</span><span style="--i:3">e</span><span style="--i:4">b</span><span style="--i:5">r</span><span style="--i:6">e</span><span style="--i:7">a</span><span style="--i:8">k</span><span style="--i:9">e</span><span style="--i:10">r</span><span style="--i:11">s</span></h2>
     <p id="loadTxt">Building the valley</p>
@@ -92,6 +92,7 @@ if (window.name !== 'lb-wide' && matchMedia('(pointer:coarse)').matches && Math.
 <script src="icons.js"></script>
 <script src="art.js"></script>
 <script src="gfx.js"></script>
+<script src="quality.js"></script>
 <script src="models.js"></script>
 <script src="terrain.js"></script>
 <script src="heroes.js"></script>

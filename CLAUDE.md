@@ -11,6 +11,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
   It prints winners, match length, and KDA, gold and damage per hero. A third number picks the match size (1, 3 or 5).
 - Rules tests (no browser): `node test/modetest.js` for match sizes, Mend and invited allies; `node test/metatest.js` for rewards, shop, quests and the rest of the lobby's saved progress. Run it after any change to data.js, sim.js or ai.js.
 - `node test/gameplaytest.js` covers target lock (tap an enemy), the death recap, the speed boost out of base and player ratings.
+- `node test/qualitytest.js` covers Auto graphics; `node test/aimtest.js` drives the cancel spot in Chromium (about a minute).
 - Interface test: `node test/uitest.js [shotDir]` drives the page in Chromium at phone size (needs Playwright). Offline, set `THREE_JS` to a local three r128 `three.min.js`.
 - Phone play: GitHub Pages serves the repo root (`.nojekyll`, no build) at https://jeddausan.github.io/lanebreakers/ once switched on in the repo settings.
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
@@ -26,6 +27,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `icons.js`  24 x 24 SVG icons.
 - `art.js`    tile art for every ability, battle spell and item, keyed by ability name, spell name or item id. `art/icons.webp` is Jed's icon sheet (81 tiles of 80 px, 9 to a row, order in `SHEET`); Tallow's four abilities are not on it and are drawn in the file.
 - `gfx.js`    lighting, the shared surface material, shadows, glow and colour pass, graphics tiers.
+- `quality.js` decides the level when graphics is on Auto: steps down only after several slow seconds, undoes a step that did not help, and climbs back. `View.warm()` draws every effect once behind the versus screen so no shader is built mid-fight; add new effect materials to it, and never dispose them.
 - `models.js` shape builder, minions, monsters and buildings.
 - `terrain.js` ground, river, trees, rocks and grass, and the dressing: contact shade and cloud shadows, inlaid base floors, lane-edge stones, river banks, lanterns, banners, flagstone lanes, stone walls with rune pillars on `WALLS`, shallow fords where the lanes cross the river, braziers, crates and barrels.
 - `heroes.js` the ten hero models (`HERO_MODELS`), `heroRig` and `poseRig`.
@@ -52,8 +54,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 ## Current state
 - 11 heroes; each match takes one per position (three junglers: Sable, Kiri, Tallow, so one sits out each side).
 - Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
-  turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
-- Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
+  turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (8:00), bushes, fog, recall, kill streaks, team orders to bots, end screen.
+- Last balance runs: matches average about 14 minutes (10 to 18; all pacing numbers are in `PACE` at the top of sim.js), hero win rates between about 35% and 65% over 20-match samples.
 - Settings: master, music, SFX, voice and UI volume, joystick size, camera distance, camera pan speed, HUD size, button size, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
@@ -64,6 +66,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 ## Interface rules (from Jed)
 - Landscape only on mobile phones (tablets and computers are left alone). There `index.html` hands over to `wide.html`, which runs the game in a frame and draws it sideways when the phone is upright. Do not design portrait layouts. Android turns the screen itself (`wide.js`); iPhones cannot, so the frame stays. `wide.js` also passes the safe areas into the frame, with a minimum for rounded corners. Code that needs the real page (full screen) uses `window.frameElement?.ownerDocument`.
 - Spacing uses 8, 16 and 24px only: 8 inside a group, 24 between groups. One left margin. Equal padding on every side of a card.
+- No gradients on the interface (Jed): every surface is one flat see-through colour. Only progress fills, cooldown sweeps and scroll fades may use one.
+- The cancel spot for a skill sits above the ultimate, just out of reach of a full upward drag.
 - No solid cards: panels are see-through tinted glass. Panels (shop, scoreboard, settings and every lobby panel) are small and sit to the side or top, never covering the whole screen.
 - Text and buttons are small.
 - Buttons are tournament style, not toy-like (Jed): two corners cut (the `--frame` and `--frame-gold` border images in `theme.css`, gold for the chosen one), flat dark steel, thin metal edge, condensed capitals (`--btnf`, Barlow Condensed). No glossy highlights, pill shapes or thick drop shadows. Match controls stay round.

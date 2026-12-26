@@ -1,12 +1,12 @@
 /* Lanebreakers - the match HUD, after Jed's target picture: framed plates, the score and turret counts on top, gold
    and shop at top right, and an ornate joystick. Loaded last. */
-#hud{--plate:linear-gradient(180deg,rgba(40,47,74,.9),rgba(13,17,32,.9));--trim:#c9a24c}
+#hud{--plate:rgba(18,24,48,.72);--trim:#c9a24c}
 
 /* ---------- Top strip ---------- */
 #hud #score{top:calc(4px + var(--st));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto 36px 60px 36px auto;grid-template-areas:"ta a mid e te" "ta a mid e te";grid-template-rows:17px 14px;column-gap:4px;align-items:center;padding:0;background:none;box-shadow:none;border-radius:0;text-shadow:0 1px 2px #000}
 #hud #score>b{align-self:stretch;display:grid;place-items:center;grid-row:1/3;font-size:17px;line-height:1;border:1px solid var(--trim)}
-#hud #score>b.a{grid-area:a;background:linear-gradient(180deg,rgba(40,108,200,.92),rgba(14,40,92,.92));color:#e6f2ff;border-radius:12px 4px 4px 12px}
-#hud #score>b.e{grid-area:e;background:linear-gradient(180deg,rgba(196,56,44,.92),rgba(92,18,16,.92));color:#ffe8e4;border-radius:4px 12px 12px 4px}
+#hud #score>b.a{grid-area:a;background:rgba(30,84,170,.78);color:#e6f2ff;border-radius:12px 4px 4px 12px}
+#hud #score>b.e{grid-area:e;background:rgba(160,42,34,.78);color:#ffe8e4;border-radius:4px 12px 12px 4px}
 #hud #score .hex{grid-area:mid;align-self:stretch;z-index:0;background:var(--plate);clip-path:polygon(12% 0,88% 0,100% 50%,88% 100%,12% 100%,0 50%);box-shadow:inset 0 2px 0 var(--trim),inset 0 -2px 0 var(--trim)}
 #hud #clock{grid-column:3;grid-row:1;z-index:1;margin:0;font-size:12px;line-height:17px;color:#ffe7ac;font-variant-numeric:tabular-nums}
 #hud #kda{grid-column:3;grid-row:2;z-index:1;font-size:9px;line-height:12px;color:#fff;white-space:nowrap}
@@ -30,15 +30,15 @@
 #hud #quick{top:calc(78px + var(--st));right:calc(8px + var(--sr))}
 
 /* ---------- Joystick ---------- */
-#hud #stick{--a:0rad;background:radial-gradient(circle,rgba(24,34,62,.18) 30%,rgba(12,17,34,.62) 68%,rgba(70,120,190,.28));border:2px solid var(--trim);box-shadow:0 0 0 4px rgba(8,11,28,.34),inset 0 0 0 4px rgba(201,162,76,.22),inset 0 0 24px rgba(0,0,0,.4)}
+#hud #stick{--a:0rad;background:rgba(14,20,40,.4);border:2px solid var(--trim);box-shadow:0 0 0 4px rgba(8,11,28,.34),inset 0 0 0 4px rgba(201,162,76,.22),inset 0 0 24px rgba(0,0,0,.4)}
 #stick svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,231,172,.75);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #stick svg circle{stroke:rgba(150,190,235,.3);stroke-width:1}
-#stick::after{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(from calc(var(--a) - 45deg),transparent 0deg,rgba(100,200,255,.95) 45deg,transparent 90deg,transparent 360deg);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);opacity:0;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
+#stick::after{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(from calc(var(--a) - 30deg),rgba(100,200,255,.9) 60deg,transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);opacity:0;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
 #hud #stick.on::after{opacity:1}
-#hud #stick i{z-index:1;background:radial-gradient(circle at 50% 40%,#63739f,#25304f 72%);box-shadow:0 0 0 2px var(--trim),inset 0 0 0 4px #0a0e1c,inset 0 0 0 5px rgba(232,198,115,.35),0 4px 12px rgba(0,0,0,.5)}
+#hud #stick i{z-index:1;background:rgba(74,90,136,.9);box-shadow:0 0 0 2px var(--trim),inset 0 0 0 4px #0a0e1c,inset 0 0 0 5px rgba(232,198,115,.35),0 4px 12px rgba(0,0,0,.5)}
 
 /* ---------- Attack and skills ---------- */
-#hud .pb.main{background:radial-gradient(circle at 50% 40%,#39456a,#151c34 58%,#090d1a);border:2px solid #e8c673;box-shadow:0 0 0 2px #070a14,0 0 0 3px rgba(232,198,115,.55),inset 0 0 0 4px #0a0e1c,inset 0 0 0 5px rgba(232,198,115,.38),0 6px 14px rgba(0,0,0,.5)}
+#hud .pb.main{background:rgba(20,28,54,.82);border:2px solid #e8c673;box-shadow:0 0 0 2px #070a14,0 0 0 3px rgba(232,198,115,.55),inset 0 0 0 4px #0a0e1c,inset 0 0 0 5px rgba(232,198,115,.38),0 6px 14px rgba(0,0,0,.5)}
 #hud .pb.main svg{width:56%;height:56%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7));color:#f3e3b0}
 #hud .pb.skill{box-shadow:0 0 0 2px rgba(6,8,18,.9),0 0 0 3px rgba(217,179,90,.42),0 4px 10px rgba(0,0,0,.45)}
 
@@ -47,13 +47,13 @@
 #hud #watchBar{top:calc(46px + var(--st))}
 #hud #tools .rb{position:relative;inset:auto;transform:none}
 
-#hud #score .hex{background:linear-gradient(180deg,#283048,#0d1120)}
+#hud #score .hex{background:rgba(18,24,44,.82)}
 #hud.watching #cmdBtn,#hud.watching #cartBtn{display:none}
 
 /* ---------- The end of a match ---------- */
 #hud.ending>:not(#finale){opacity:0;pointer-events:none;transition:opacity .3s var(--out)}
-#finale{--hue:#ffd75e;--deep:#7a4a08;position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;pointer-events:auto;background:radial-gradient(ellipse at 50% 46%,rgba(30,44,96,.3),rgba(4,7,20,.78));animation:fin-fade .3s var(--out) both}
-#finale.lose{--hue:#ff6b54;--deep:#5c0d0a;background:radial-gradient(ellipse at 50% 46%,rgba(70,12,16,.35),rgba(10,3,6,.82))}
+#finale{--hue:#ffd75e;--deep:#7a4a08;position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;pointer-events:auto;background:rgba(6,10,28,.62);animation:fin-fade .3s var(--out) both}
+#finale.lose{--hue:#ff6b54;--deep:#5c0d0a;background:rgba(28,6,10,.66)}
 #finale.out{opacity:0;transition:opacity .3s var(--out)}
 #finale>*{position:relative;z-index:1;pointer-events:none}
 #finale .rays{position:absolute;z-index:0;left:50%;top:46%;width:150vmax;height:150vmax;margin:-75vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--hue) 0deg 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 42%);mask:radial-gradient(circle,#000 0,transparent 42%);opacity:.32;animation:fin-turn 4s var(--out) both}
@@ -63,7 +63,7 @@
 #finale .crest .b{fill:#e8a93a}#finale .crest .c{fill:#7fd0ff}
 #finale h2{margin:0;display:flex;font:900 min(54px,13vh)/1 Cinzel,serif;letter-spacing:.08em;color:var(--hue);filter:drop-shadow(0 3px 0 var(--deep)) drop-shadow(0 0 18px var(--hue))}
 #finale h2 span{display:inline-block;animation:fin-letter .3s var(--out) both;animation-delay:calc(200ms + var(--i) * 45ms)}
-#finale p{margin:0;padding:8px 48px;font:700 11px Figtree,sans-serif;color:#fff;letter-spacing:.06em;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 25% 75%,transparent);border-top:1px solid;border-image:linear-gradient(90deg,transparent,var(--hue),transparent) 1;animation:fin-rise .3s var(--out) .55s both}
+#finale p{margin:0;padding:8px 48px;font:700 11px Figtree,sans-serif;color:#fff;letter-spacing:.06em;background:rgba(0,0,0,.45);border-top:1px solid;border-color:var(--hue);animation:fin-rise .3s var(--out) .55s both}
 #finale small{margin-top:16px;font:600 9px Figtree,sans-serif;color:rgba(255,255,255,.7);animation:fin-fade .3s var(--out) 1s both}
 #finale .mote{position:absolute;z-index:0;left:var(--x);bottom:-8px;width:var(--s);height:var(--s);border-radius:50%;background:var(--hue);box-shadow:0 0 8px var(--hue);opacity:0;animation:fin-up 2.4s var(--out) var(--d) both}
 #finale.lose .mote{bottom:auto;top:-8px;animation-name:fin-down}
@@ -93,7 +93,7 @@
 #hud #pad,#hud #mid{scale:var(--btn,1);transform-origin:0 0}
 
 /* ---------- Skill marks: a gold diamond to learn, an angled plate for the level ---------- */
-#hud .pb .up::before{width:24px;height:24px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(180deg,#f8e3a0,#c2953c);color:#201603;box-shadow:none}
+#hud .pb .up::before{width:24px;height:24px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#e6c46c;color:#201603;box-shadow:none}
 #hud .pb .pips{border-radius:0;box-shadow:none;background:#0a0e1c;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
 #hud #quick{border-radius:var(--r)}
 
@@ -111,3 +111,13 @@
 #sheet.end .row{grid-template-columns:28px minmax(0,2fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.8fr)}
 .row small .rate{color:var(--gold)}
 .row small .mvp{color:#1d1726;background:var(--gold);border-radius:3px;padding:0 4px}
+
+/* Cancel sits above the ultimate, just out of reach of a full upward drag, so aiming up never cancels.
+   Drag any skill onto it to take the cast back. */
+#cancel{--away:calc(110px*var(--btn,1) + 108px - 20px);right:calc(var(--sr) + 34px*var(--btn,1) - 20px);bottom:min(calc(var(--sb) + var(--away)),calc(100% - 136px));z-index:6;width:40px;height:40px;display:grid;place-items:center;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s var(--out),transform .2s var(--out)}
+#cancel i{grid-area:1/1;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(120,26,24,.72);border:2px solid #ff8a7a;color:#fff}
+#cancel i svg{width:16px;height:16px}
+#cancel span{position:absolute;bottom:100%;margin-bottom:4px;font:700 var(--fs-xs) var(--btnf);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px #000,0 0 6px #000}
+#cancel.on{opacity:1;transform:none}
+#cancel.hot i{background:#e0392c;border-color:#fff}
+#hud:has(#cancel.on) #quick,#hud:has(#cancel.on) .up{visibility:hidden}

@@ -157,7 +157,7 @@ const View = (() => {
   function light(x, y, c, k, dur) { if (!near(x, y, 30)) return; const l = lamps.reduce((a, b) => a.left < b.left ? a : b); l.color.copy(GFX.hot(c, 1)); l.position.set(x, 2.6, -y); l.peak = k; l.left = l.dur = dur; }
   function stepLamps(dt) { for (const l of lamps) { l.left = Math.max(0, l.left - dt); l.intensity = l.left ? l.peak * l.left / l.dur : 0; } }
   const glowMat = (c, k) => new THREE.SpriteMaterial({ map: tex.glow, color: GFX.hot(c, k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  function spark(x, y, z, c, size, dur) { const mt = glowMat(c, 1.5), o = new THREE.Sprite(mt); w3(o, x, y, z); scene.add(o); const a = { o, t: 0, own: mt }; a.fn = dt => { a.t += dt; const q = a.t / dur; o.scale.setScalar(size * (.6 + q)); mt.opacity = Math.max(0, 1 - q * q); return q < 1; }; anims.push(a); }
+  function spark(x, y, z, c, size, dur) { const mt = glowMat(c, 1.5), o = new THREE.Sprite(mt); w3(o, x, y, z); scene.add(o); const a = { o, t: 0 }; a.fn = dt => { a.t += dt; const q = a.t / dur; o.scale.setScalar(size * (.6 + q)); mt.opacity = Math.max(0, 1 - q * q); return q < 1; }; anims.push(a); }
   /* A core does not just vanish: its crystal tears free, climbs through a string of blasts, and bursts. */
   function coreFall(u, cr) {
     const c = u.team ? 0xff6a55 : 0x6aa5ff, x = u.x, y = u.y, z0 = cr.position.y, s0 = cr.scale.x, E = FXKit.emit, a = { o: cr, t: 0 }; let next = .1;
@@ -174,7 +174,7 @@ const View = (() => {
     };
     anims.push(a);
   }
-  function streak(x, y, X, Y, c, w, dur, z) { const mt = new THREE.MeshBasicMaterial({ map: tex.beam, color: GFX.hot(c, 2.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), o = new THREE.Mesh(geos.pl || (geos.pl = new THREE.PlaneGeometry(1, 1)), mt), L = Math.hypot(X - x, Y - y); o.rotation.order = 'YXZ'; o.rotation.set(-Math.PI / 2, Math.atan2(Y - y, X - x) - Math.PI / 2, 0); w3(o, (x + X) / 2, (y + Y) / 2, z); o.scale.set(w, L, 1); scene.add(o); const a = { o, t: 0, own: mt }; a.fn = dt => { a.t += dt; const q = a.t / dur; o.scale.x = w * (1 - q * .7); mt.opacity = 1 - q; return q < 1; }; anims.push(a); }
+  function streak(x, y, X, Y, c, w, dur, z) { const mt = new THREE.MeshBasicMaterial({ map: tex.beam, color: GFX.hot(c, 2.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), o = new THREE.Mesh(geos.pl || (geos.pl = new THREE.PlaneGeometry(1, 1)), mt), L = Math.hypot(X - x, Y - y); o.rotation.order = 'YXZ'; o.rotation.set(-Math.PI / 2, Math.atan2(Y - y, X - x) - Math.PI / 2, 0); w3(o, (x + X) / 2, (y + Y) / 2, z); o.scale.set(w, L, 1); scene.add(o); const a = { o, t: 0 }; a.fn = dt => { a.t += dt; const q = a.t / dur; o.scale.x = w * (1 - q * .7); mt.opacity = 1 - q; return q < 1; }; anims.push(a); }
   const KIT = { decal: (...a) => decal(...a), light, spark, streak, shake: (a, x, y) => bump(a, { x, y }) };
   function ball(c, r) { const o = new THREE.Mesh(geos.ball || (geos.ball = new THREE.IcosahedronGeometry(1, 1)), bmat(c)); o.scale.setScalar(r); scene.add(o); return { o }; }
   function spike(x, y) { const o = new THREE.Mesh(geos.sp || (geos.sp = new THREE.ConeGeometry(.35, 2.2, 5)), bmat(0xd4f1ff)); o.rotation.set((Math.random() - .5) * .6, 0, (Math.random() - .5) * .6); scene.add(o); const a = { o, t: 0 }; a.fn = dt => { a.t += dt; const q = a.t < .15 ? a.t / .15 : 1 - Math.max(0, a.t - .6) / .4; w3(o, x, y, q * 1.1 - .9); return a.t < 1; }; anims.push(a); }
@@ -272,7 +272,7 @@ const View = (() => {
       if (z.look === 'wire') { w3(m, (z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, .2); m.scale.set(z.r * 2, .16, 1); m.rotation.z = Math.atan2(z.y1 - z.y0, z.x1 - z.x0); m.material.opacity = Math.min(1, (z.dur - z.t) * 4); if (Math.random() < .5) { const t = Math.random(); puff(z.x0 + (z.x1 - z.x0) * t, z.y0 + (z.y1 - z.y0) * t, .3, 0xfff1c0, 1, .4, .5, .35, 1, .6); } continue; }
       if (z.look === 'claim') { m.material.opacity = .9 * Math.min(1, (z.dur - z.t) * 3); if (Math.random() < .6) { const a = Math.floor(Math.random() * 6) * Math.PI / 3; puff(z.x + Math.cos(a) * z.r, z.y + Math.sin(a) * z.r, .2, 0xffd070, 1, .2, .9, .5, 3, 1); } continue; }
       if (z.look === 'flare') { puff(z.x, z.y, 3.2, 0xffd070, 2, .8, .5, .9, 1, .5); puff(z.x, z.y, 3, 0xff7a2a, 1, 1.4, 1, .6, -3, 0); if (Math.random() < .2) light(z.x, z.y, 0xffa63a, 3, .4); continue; } const n = z.look === 'blizzard' ? 5 : 2; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z.r, X = m.position.x + Math.cos(a) * r, Y = -m.position.z + Math.sin(a) * r; if (z.look === 'blizzard') puff(X, Y, 4.5, 0xffffff, 1, 2.6, .8, .38, -5, -1); else if (z.look === 'dawn') puff(X, Y, .1, 0xffe08a, 1, .3, 1, .45, 2.5, 1.2); else puff(X, Y, .1, 0x8fbf3a, 1, .5, .5, .4, -2, 2); } }
-    for (const [id, m] of zoneM) if (!live.has(id)) { for (const l of m.userData.layers || []) { scene.remove(l); l.material.dispose(); } scene.remove(m); m.material.dispose(); zoneM.delete(id); }
+    for (const [id, m] of zoneM) if (!live.has(id)) { for (const l of m.userData.layers || []) { scene.remove(l); } scene.remove(m); zoneM.delete(id); }
   }
 
   /* ---------- Aim guides ---------- */
@@ -295,10 +295,10 @@ const View = (() => {
         /* Your bar keeps its place; others step upward until they no longer overlap. */
         for (let n = 0; n < 4 && placed.some(p => Math.abs(p[0] - X) < w + 12 && Math.abs(p[1] - Y) < 22); n++) Y -= 22; placed.push([X, Y]);
         ctx.save(); ctx.translate(x, Y); ctx.scale(.85, .85); ctx.translate(-x, -Y);
-        const hc = u === me ? ['#a6ff7a', '#2fa31e'] : ally ? ['#8fd0ff', '#1f6fe0'] : ['#ff9a86', '#d4241a'];
+        const hc = u === me ? '#5fd24a' : ally ? '#4a9cf0' : '#ee5040';
         ctx.fillStyle = 'rgba(12,10,22,.82)'; rr(X - 3, Y - 3, w + 6, 15, 5); ctx.fill(); ctx.strokeStyle = u === me ? '#f6d57a' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.stroke();
         const tot = Math.max(u.mhp, u.hp + u.shield), hw = w * u.hp / tot; u.lagHp = u.lagHp === undefined || u.lagHp < u.hp ? u.hp : u.lagHp + (u.hp - u.lagHp) * Math.min(1, dt * 5);
-        ctx.fillStyle = 'rgba(255,240,210,.8)'; ctx.fillRect(X, Y, w * u.lagHp / tot, 7); const gr = ctx.createLinearGradient(0, Y, 0, Y + 7); gr.addColorStop(0, hc[0]); gr.addColorStop(1, hc[1]); ctx.fillStyle = gr; ctx.fillRect(X, Y, hw, 7);
+        ctx.fillStyle = 'rgba(255,240,210,.8)'; ctx.fillRect(X, Y, w * u.lagHp / tot, 7); ctx.fillStyle = hc; ctx.fillRect(X, Y, hw, 7);
         if (u.shield > 0) { ctx.fillStyle = '#f4f1e6'; ctx.fillRect(X + hw, Y, Math.min(w - hw, w * u.shield / tot), 7); }
         ctx.fillStyle = 'rgba(12,10,22,.75)'; const st = 1000 / tot * w; if (st > 4) for (let q = st; q < w; q += st) ctx.fillRect(X + q, Y, 1, 4);
         ctx.fillStyle = '#4fb4ff'; ctx.fillRect(X, Y + 8, w * u.mana / u.mmp, 2);
@@ -324,13 +324,26 @@ const View = (() => {
   function handle(e) { if (e.k === 'cast') { const u = g.byId.get(e.id); if (u && seen(u) && near(u.x, u.y, 34)) VFX.cast(KIT, u, e.i, u.rx ?? u.x, u.ry ?? u.y, u.f, e.ult); } else if (e.k === 'fx') effect(e); else if (e.k === 'impact') landed(e); else if (e.k === 'num') { number(e); const o = units.get(e.id); if (o && !e.dot && e.c !== 'heal' && e.c !== 'gold') o.flash = 1; } else if (e.k === 'hit') { if (near(e.x, e.y, 26)) { if (e.h) { const by = g.byId.get(e.id), c = VFX.color(by && by.hero); spark(e.x, e.y, 1.3, c, 1.7, .12); FXKit.emit(e.x, e.y, 1.3, { n: 14, c: 0xffffff, c2: c, shape: 'spark', speed: 11, up: 4, grav: -13, drag: 2, size: 1.1, life: .3 }); decal('shock', c, e.x, e.y, 2.8, 2.8, 0, .24, { from: .25 }); decal('slash', 0xffffff, e.x, e.y, 2.6, 2.6, Math.random() * 6, .16, { z: 1.4, ro: 12, from: .6 }); if (by === me) bump(.12, e); } else puff(e.x, e.y, 1.2, 0xe8dcc0, 2, 4, .22, .4, -4, 2); } } else if (e.k === 'die') { if (near(e.x, e.y, 34)) puff(e.x, e.y, .8, e.kind === 'minion' ? (e.team ? 0xff8a75 : 0x86b6ff) : 0xf4e4c0, e.kind === 'hero' ? 26 : 9, 4, .6, .7, -2, 3); if (e.kind === 'hero' && near(e.x, e.y, 34)) { FXKit.pillar(e.x, e.y, 0xbfd8ff, 1, 1); FXKit.dome(e.x, e.y, 3, 0xbfd8ff, .5); decal('shock', 0xffffff, e.x, e.y, 7, 7, 0, .5, { from: .1 }); FXKit.emit(e.x, e.y, 1, { n: 30, c: 0xffffff, c2: 0x6a8cff, shape: 'shard', speed: 7, up: 6, grav: -12, size: .7, life: .8 }); FXKit.emit(e.x, e.y, .6, { n: 12, c: 0xbfd8ff, shape: 'star', mode: 'disc', radius: .8, speed: .3, up: 4, grav: 1, size: 1, life: 1.2 }); bump(.3, e); } } else if (e.k === 'lvl') { const u = g.byId.get(e.id); if (u && seen(u)) effect({ n: 'beam', x: u.x, y: u.y, c: 0xffe27a }); } }
 
   /* ---------- Frames ---------- */
-  function start(game) { for (const [, o] of units) scene.remove(o.obj); units.clear(); for (const [, m] of projM) { if (m.userData.trail) m.userData.trail.release(); scene.remove(m); } projM.clear(); FXKit.clear(); for (const [, m] of zoneM) { for (const l of m.userData.layers || []) scene.remove(l); scene.remove(m); } zoneM.clear(); while (fxs.length) scene.remove(fxs.pop().m); while (anims.length) scene.remove(anims.pop().o); nums.length = 0; g = game; me = g.me; terrain(); focus.x = me.x; focus.y = me.y; for (const u of g.units) addUnit(u); R.setClearColor(0x16260f, 1); }
+  /* Draw one of everything behind the versus screen. The driver builds a shader the first time it is needed, which
+     holds up a frame; done here, no fight has to wait for it. (Effect materials are never disposed, see fxkit.js.) */
+  function warm() {
+    const x = focus.x, y = focus.y, c = 0xffffff, own = [], put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); w3(m, x, y, 1); m.receiveShadow = true; scene.add(m); own.push(m); };
+    FXKit.wave(x, y, 2, c, 1); FXKit.burst(x, y, 1, c, 1, 1); FXKit.dome(x, y, 2, c, 1); FXKit.pillar(x, y, c, 1, 1); FXKit.slash(x, y, 1, 0, 2, c, 1); FXKit.lightning(x, y, 1, x + 2, y, 1, c, 1); FXKit.crystals(x, y, 1, c, 4, 1, { shatter: false }); FXKit.rocks(x, y, 4, 1);
+    const t = FXKit.trail(c, .2); for (let i = 0; i < 4; i++) t.push(x + i * .3, y, 1);
+    spark(x, y, 1, c, 1, 1); streak(x, y, x + 2, y, c, .3, 1, 1); decal('magic', c, x, y, 2, 2, 0, 1); for (const k in tex) if (tex[k].isTexture) R.initTexture(tex[k]);
+    const box = new THREE.BoxGeometry(1, 1, 1); box.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
+    put(box, bmat(c)); put(box, pm(c)); put(box, new THREE.MeshStandardMaterial());
+    for (const map of [tex.disc, tex.hex, null]) put(box, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    frame(.06, 1); t.release(); for (const m of own) scene.remove(m); box.dispose();
+    FXKit.clear(); while (anims.length) scene.remove(anims.pop().o); while (fxs.length) scene.remove(fxs.pop().m); shake = 0;
+  }
+  function start(game) { for (const [, o] of units) scene.remove(o.obj); units.clear(); for (const [, m] of projM) { if (m.userData.trail) m.userData.trail.release(); scene.remove(m); } projM.clear(); FXKit.clear(); for (const [, m] of zoneM) { for (const l of m.userData.layers || []) scene.remove(l); scene.remove(m); } zoneM.clear(); while (fxs.length) scene.remove(fxs.pop().m); while (anims.length) scene.remove(anims.pop().o); nums.length = 0; g = game; me = g.me; terrain(); focus.x = me.x; focus.y = me.y; for (const u of g.units) addUnit(u); R.setClearColor(0x16260f, 1); warm(); }
   function frame(dt, al, look) {
     T += dt; let tx = me.rx ?? me.x, ty = me.ry ?? me.y; if (look) { tx = look.x; ty = look.y; } let k = look ? Math.min(1, dt * 14) : Math.min(1, dt * 11); /* a match is over: glide to the core that fell */
     const fall = g.over && g.units.find(u => u.kind === 'core' && u.team !== g.over.win); if (fall) { tx = fall.x; ty = fall.y; k = Math.min(1, dt * 3.5); closing = Math.min(1, closing + dt / 1.4); } else closing = 0;
     focus.x += (tx - focus.x) * k; focus.y += (ty - focus.y) * k; if (!fall && Math.hypot(tx - focus.x, ty - focus.y) > 25) { focus.x = tx; focus.y = ty; }
     const asp = W / H, tn = Math.tan(19 * Math.PI / 180), D = clamp(Math.max(27, 10 / (tn * asp)), 27, 50) * zoom * (1 - .2 * (1 - (1 - closing) ** 2)), an = .98; shake = Math.max(0, shake - dt * 2.4); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake; const oy = asp < 1 ? -2 : -.6; cam.position.set(focus.x + sx, Math.sin(an) * D + sy, -(focus.y + oy) + Math.cos(an) * D); cam.lookAt(focus.x + sx, 0, -(focus.y + oy));
-    drawUnits(dt, al); drawProj(dt, al); drawZones(dt); for (let i = fxs.length - 1; i >= 0; i--) if (!stepFx(fxs[i], dt)) { const f = fxs.splice(i, 1)[0]; scene.remove(f.m); pool[f.key].push(f.m); } for (let i = anims.length - 1; i >= 0; i--) if (!anims[i].fn(dt)) { const a = anims.splice(i, 1)[0]; scene.remove(a.o); if (a.own) a.own.dispose(); }
+    drawUnits(dt, al); drawProj(dt, al); drawZones(dt); for (let i = fxs.length - 1; i >= 0; i--) if (!stepFx(fxs[i], dt)) { const f = fxs.splice(i, 1)[0]; scene.remove(f.m); pool[f.key].push(f.m); } for (let i = anims.length - 1; i >= 0; i--) if (!anims[i].fn(dt)) { const a = anims.splice(i, 1)[0]; scene.remove(a.o); }
     drift(dt); FXKit.step(dt, T, H * dpr * 1.45, fxScale()); stepLamps(dt); fog(); GFX.time.value = T; GFX.follow(focus.x, focus.y); const chosen = me.focus && g.byId.get(me.focus), lt = chosen && !chosen.dead ? chosen : me.lockT; aim.lock.visible = !!(lt && !lt.dead && !me.dead && seen(lt) && (lt === chosen || g.input.atk)); if (aim.lock.visible) { w3(aim.lock, lt.rx ?? lt.x, lt.ry ?? lt.y, .15); const s = lt.r * 3 + .8; aim.lock.scale.set(s, s, 1); }
     GFX.render(scene, cam, me.dead ? .35 : Math.max(0, .5 - me.hp / me.mhp) * .9); overlay(dt);
   }

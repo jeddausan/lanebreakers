@@ -28,7 +28,7 @@ Object.assign(Game.prototype, {
     if (S.k === 'boss') { const b = this.boss[S.b].u; if (b && !b.dead && alive.length >= 3 && this.t < S.until && fit.length >= 2) return; }
     for (const k of ['colossus', 'wyrm']) { const b = this.boss[k].u; if (!b || b.dead) continue; const edge = alive.length - foes.length; if (fit.length >= 3 && (edge >= 2 || (edge >= 0 && this.rnd() < (k === 'wyrm' ? .09 : m > 7 ? .1 : .03)) || b.hp / b.mhp < .5)) { this.strat[team] = { k: 'boss', b: k, until: this.t + 45 }; return; } }
     if (S.k === 'push' && this.t < S.until) return;
-    if (m > 5 || alive.length - foes.length >= 2) { let best = 'mid', bs = -9; for (const l of this.lanes) { const n = this.solids.filter(t => !t.dead && t.kind === 'turret' && t.team !== team && t.lane === l).length, col = this.units.some(u => u.sub === 'colossus' && u.team === team && !u.dead && u.lane === l); const v = (3 - n) * .7 + (l === 'mid' ? .4 : 0) + (col ? 4 : 0) + this.rnd() * 1.2 + this.fronts(team, l).mine / 150; if (v > bs) { bs = v; best = l; } } this.strat[team] = { k: 'push', lane: best, all: m > 8, until: this.t + 28 }; return; }
+    if (m > PACE.push || alive.length - foes.length >= 2) { let best = 'mid', bs = -9; for (const l of this.lanes) { const n = this.solids.filter(t => !t.dead && t.kind === 'turret' && t.team !== team && t.lane === l).length, col = this.units.some(u => u.sub === 'colossus' && u.team === team && !u.dead && u.lane === l); const v = (3 - n) * .7 + (l === 'mid' ? .4 : 0) + (col ? 4 : 0) + this.rnd() * 1.2 + this.fronts(team, l).mine / 150; if (v > bs) { bs = v; best = l; } } this.strat[team] = { k: 'push', lane: best, all: m > PACE.group, until: this.t + 28 }; return; }
     this.strat[team] = { k: 'lane', until: 0 };
   },
 

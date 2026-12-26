@@ -47,9 +47,9 @@ const duel = (hero = 'rafe') => {
 {
   const { g, me } = duel(); const f = FOUNT[me.team];
   g.put(me, f.x, f.y); run(g, .2); const fast = me.ms;
-  assert(fast > me.def.base.ms * 1.25, 'faster at home');
-  g.put(me, 70, 70); run(g, 3); assert(me.ms > me.def.base.ms * 1.25, 'still faster a little way out');
-  run(g, 3); assert(Math.abs(me.ms - me.def.base.ms) < .01, 'and back to normal after five seconds');
+  assert(fast > me.def.base.ms * 1.15, 'faster at home');
+  g.put(me, 70, 70); run(g, 2); assert(me.ms > me.def.base.ms * 1.15, 'still faster a little way out');
+  run(g, 3); assert(Math.abs(me.ms - me.def.base.ms) < .01, 'and back to normal after four seconds');
   g.put(me, f.x, f.y); run(g, .2); g.put(me, 70, 70); g.dmg(g.heroes.find(h => h.team !== me.team), me, 10, 'true'); run(g, .1);
   assert(Math.abs(me.ms - me.def.base.ms) < .01, 'a hit ends it at once');
 }

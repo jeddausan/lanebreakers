@@ -59,7 +59,12 @@ function findPath(ax, ay, bx, by) {
   const out = []; for (let c = e; c >= 0; c = _from[c]) out.push([(c % M) + .5, ((c / M) | 0) + .5]); out.reverse(); out.push([bx, by]); return out;
 }
 
-const XP_NEED = l => 95 + 62 * l;               // experience from level l to l + 1
+/* Pacing, all in one place. Matches are meant to last about a quarter of an hour.
+   pvp: hero damage to heroes (true damage is exempt)   turretHp, coreHp: toughness of the buildings
+   shield: turrets take this share of damage until `shieldFor` seconds   xp: experience needed per level
+   colossus: when it first wakes   push, group: the minute bots start sieging, and go as five */
+const PACE = { pvp: .82, turretHp: 1.5, coreHp: 1.35, shield: .55, shieldFor: 300, xp: 1.35, colossus: 480, push: 7, group: 11 };
+const XP_NEED = l => Math.round((95 + 62 * l) * PACE.xp);   // experience from level l to l + 1
 const MAX_LVL = 15;
 const BUFF_NAMES = { stun: 'Stunned', root: 'Rooted', slow: 'Slowed' };
 
@@ -72,9 +77,9 @@ class Game {
     this.mode = o.mode === 1 || o.mode === 3 ? o.mode : 5; this.lanes = this.mode === 5 ? ['top', 'mid', 'bot'] : ['mid'];
     for (let i = 0; i < 2; i++) this.mkCore(i);
     const fort = { 1: .65, 3: .9, 5: 1 }[this.mode];
-    for (const t of TURRETS) if (this.lanes.includes(t.lane)) this.mk('turret', t.team, t.x, t.y, { lane: t.lane, tier: t.tier, r: 1.7, mhp: Math.round((4000 + 700 * t.tier) * fort), atk: 300 + 45 * t.tier, arm: 50, mr: 50, as: .85, rng: 10.5, mob: false, sight: 17, name: 'Turret', heat: 0 });
+    for (const t of TURRETS) if (this.lanes.includes(t.lane)) this.mk('turret', t.team, t.x, t.y, { lane: t.lane, tier: t.tier, r: 1.7, mhp: Math.round((4000 + 700 * t.tier) * fort * PACE.turretHp), atk: 300 + 45 * t.tier, arm: 50, mr: 50, as: .85, rng: 10.5, mob: false, sight: 17, name: 'Turret', heat: 0 });
     this.camps = CAMPS.map((c, i) => ({ ...c, i, next: 20, u: null }));
-    const duel = this.mode === 1; this.boss = { wyrm: { next: duel ? Infinity : 120, u: null, n: 0 }, colossus: { next: duel ? Infinity : 330, u: null, n: 0 } };
+    const duel = this.mode === 1; this.boss = { wyrm: { next: duel ? Infinity : 120, u: null, n: 0 }, colossus: { next: duel ? Infinity : PACE.colossus, u: null, n: 0 } };
     this.draft(o);
     this.tick0 = 0;
   }
@@ -84,7 +89,7 @@ class Game {
     const u = Object.assign({ id: ++this.n, kind, team, x, y, px: x, py: y, f: team ? -2.36 : .78, r: .7, mhp: 100, atk: 0, pow: 0, arm: 0, mr: 0, as: 1, ms: 5, rng: 2, sight: 14, buffs: [], cdA: 0, wind: 0, tgt: null, seen: [true, true], dead: false, stun: 0, root: 0, slow: 0, shield: 0, unt: 0, inv: 0, dash: null, hurtT: -99, rev: 0, by: {}, mv: 0, bush: -1 }, o);
     u.hp = u.mhp; u.seen = [team === 0 || kind === 'turret' || kind === 'core', team === 1 || kind === 'turret' || kind === 'core']; this.units.push(u); this.byId.set(u.id, u); return u;
   }
-  mkCore(i) { this['core' + i] = this.mk('core', i, CORE[i].x, CORE[i].y, { r: 2.8, mhp: Math.round(7500 * { 1: .65, 3: .9, 5: 1 }[this.mode]), atk: 380, arm: 50, mr: 50, as: .9, rng: 11, mob: false, sight: 20, name: 'Core', heat: 0 }); }
+  mkCore(i) { this['core' + i] = this.mk('core', i, CORE[i].x, CORE[i].y, { r: 2.8, mhp: Math.round(7500 * PACE.coreHp * { 1: .65, 3: .9, 5: 1 }[this.mode]), atk: 380, arm: 50, mr: 50, as: .9, rng: 11, mob: false, sight: 20, name: 'Core', heat: 0 }); }
 
   /* ---------- Draft: each team gets one hero per position; spare heroes sit a match out.
      A 3v3 team is a front liner, a mid or jungler and a marksman. A duel is any two heroes. ---------- */
@@ -155,12 +160,13 @@ class Game {
   }
   dmg(src, u, a, type, o = {}) {
     if (!u || u.dead || u.unt || this.over) return 0; const hero = src && src.kind === 'hero', th = u.kind === 'hero';
-    if (u.mob === false && (u.kind === 'turret' || u.kind === 'core')) { if (this.invuln(u)) { if (hero) this.ev.push({ k: 'num', x: u.x, y: u.y, a: 'Shielded', c: 'info', id: u.id, s: src.id }); return 0; } let cover = false; for (const v of this.units) if (v.kind === 'minion' && !v.dead && v.team !== u.team && this.d(v, u) < 13) { cover = true; break; } if (!cover) a *= .35; }
+    if (u.mob === false && (u.kind === 'turret' || u.kind === 'core')) { if (this.invuln(u)) { if (hero) this.ev.push({ k: 'num', x: u.x, y: u.y, a: 'Shielded', c: 'info', id: u.id, s: src.id }); return 0; } let cover = false; for (const v of this.units) if (v.kind === 'minion' && !v.dead && v.team !== u.team && this.d(v, u) < 13) { cover = true; break; } if (!cover) a *= .35; if (u.kind === 'turret' && this.t < PACE.shieldFor) a *= PACE.shield; }
     if (hero) {
       if (src.def.mod && type !== 'true') a = src.def.mod(this, src, u, a); if (src.em && !o.dot) a *= 1.08;
       if (th) { if (src.fxs.last && u.hp / u.mhp < .4) a *= 1.18; if (src.fxs.warpath && !o.dot) { const w = this.has(src, 'warp'); if (w) a *= 1 + w.v * .025; this.buff(src, 'warp', 4, 1, src); } }
       if (src.team === 1 && th && u === this.me && this.diff === 0) a *= .72;
     }
+    if (hero && th && type !== 'true') a *= PACE.pvp;
     if (th && u.fxs.still && o.skill) a *= .88;
     if (type === 'phy') { const r = Math.max(0, u.arm * (1 - ((src && src.pen) || 0))); a *= 110 / (110 + r); }
     else if (type === 'mag') { const s = u.kind !== 'hero' && this.has(u, 'mrshred'); const r = Math.max(0, u.mr * (s ? 1 - s.v : 1) * (1 - ((src && src.mpen) || 0)) - ((src && src.mpenF) || 0)); a *= 110 / (110 + r); }
@@ -323,11 +329,11 @@ class Game {
   spawnWave() {
     const m = this.t / 60, w = this.wave++; for (const team of [0, 1]) for (const lane of this.lanes) {
       const sup = this.lanesOpen[team][lane], list = ['melee', 'melee', 'melee', 'ranged', 'ranged']; if (w % 3 === 2 || sup) list.push('siege'); list.forEach((sub, i) => { const S = { melee: [560, 58, 24, 3.2, 1.9, 50, 42], ranged: [390, 38, 36, 4.2, 7, 44, 36], siege: [950, 95, 55, 6, 7.5, 86, 70] }[sub], k = sup ? 1.6 : 1, base = CORE[team], o = (i % 3 - 1) * 1.5; const late = m > 12 ? 1 + (m - 12) * .15 : 1;
-        this.mk('minion', team, base.x + (i % 3 - 1), base.y + (i / 3 | 0) - 1, { sub, sup, lane, off: o, s: team ? LANE_LEN[lane] : 0, mhp: Math.round((S[0] + S[1] * m) * k * late), atk: (S[2] + S[3] * m) * k * late, rng: S[4], gv: S[5] + m * 1.2, xpv: S[6] + m * 2, as: .8, ms: 4.9, r: sub === 'siege' ? .8 : .55, arm: 8, mr: 8, wait: i * .28, sight: 12, next: this.rnd() * .3 }); }); }
+        this.mk('minion', team, base.x + (i % 3 - 1), base.y + (i / 3 | 0) - 1, { sub, sup, lane, off: o, s: team ? LANE_LEN[lane] : 0, mhp: Math.round((S[0] + S[1] * m) * k * late), atk: (S[2] + S[3] * m) * k * late, rng: S[4], gv: S[5] + m * 1.2, xpv: S[6] + m * 2, as: .8, ms: 4.4, r: sub === 'siege' ? .8 : .55, arm: 8, mr: 8, wait: i * .28, sight: 12, next: this.rnd() * .3 }); }); }
   }
-  summon(team) { let best = 'mid', bs = -1; for (const l of this.lanes) { let s = 0; for (const u of this.units) if (u.kind === 'turret' && u.dead === false && u.team !== team && u.lane === l) s++; const v = 3 - s + (l === 'mid' ? .5 : 0); if (v > bs) { bs = v; best = l; } } const m = this.t / 60; this.mk('minion', team, CORE[team].x, CORE[team].y, { sub: 'colossus', lane: best, off: 0, s: team ? LANE_LEN[best] : 0, mhp: 5200 + 320 * m, atk: 190 + 12 * m, rng: 3.2, gv: 160, xpv: 140, as: .7, ms: 4.6, r: 1.6, arm: 35, mr: 35, wait: 0, sight: 14, next: 0, tough: .3 }); }
+  summon(team) { let best = 'mid', bs = -1; for (const l of this.lanes) { let s = 0; for (const u of this.units) if (u.kind === 'turret' && u.dead === false && u.team !== team && u.lane === l) s++; const v = 3 - s + (l === 'mid' ? .5 : 0); if (v > bs) { bs = v; best = l; } } const m = this.t / 60; this.mk('minion', team, CORE[team].x, CORE[team].y, { sub: 'colossus', lane: best, off: 0, s: team ? LANE_LEN[best] : 0, mhp: 5200 + 320 * m, atk: 190 + 12 * m, rng: 3.2, gv: 160, xpv: 140, as: .7, ms: 4.2, r: 1.6, arm: 35, mr: 35, wait: 0, sight: 14, next: 0, tough: .3 }); }
   spawnMobs() {
-    const m = this.t / 60; for (const c of this.camps) if (!c.u && this.t >= c.next) { const S = { ember: [1900, 230, 78, 84, 88, 1.2], azure: [1900, 230, 78, 84, 88, 1.2], beetle: [1350, 165, 58, 68, 70, .95], howler: [1250, 155, 64, 64, 66, .9] }[c.kind]; c.u = this.mk('monster', 2, c.x, c.y, { sub: c.kind, camp: c, hx: c.x, hy: c.y, mhp: S[0] + S[1] * m, atk: S[2] + 7 * m, gv: S[3] + m * 3, xpv: S[4] + m * 5, r: S[5], as: .7, ms: 5.5, rng: 2, arm: 10, mr: 10, name: { ember: 'Ember brute', azure: 'Azure brute', beetle: 'Rock beetle', howler: 'Howler' }[c.kind] }); }
+    const m = this.t / 60; for (const c of this.camps) if (!c.u && this.t >= c.next) { const S = { ember: [1900, 230, 78, 84, 88, 1.2], azure: [1900, 230, 78, 84, 88, 1.2], beetle: [1350, 165, 58, 68, 70, .95], howler: [1250, 155, 64, 64, 66, .9] }[c.kind]; c.u = this.mk('monster', 2, c.x, c.y, { sub: c.kind, camp: c, hx: c.x, hy: c.y, mhp: S[0] + S[1] * m, atk: S[2] + 7 * m, gv: S[3] + m * 3, xpv: S[4] + m * 5, r: S[5], as: .7, ms: 5, rng: 2, arm: 10, mr: 10, name: { ember: 'Ember brute', azure: 'Azure brute', beetle: 'Rock beetle', howler: 'Howler' }[c.kind] }); }
     for (const k in this.boss) { const b = this.boss[k]; if (!b.u && this.t >= b.next) { const p = PITS[k], big = k === 'colossus'; b.u = this.mk('monster', 2, p.x, p.y, { sub: k, boss: 1, hx: p.x, hy: p.y, mhp: (big ? 8500 : 5200) + (big ? 750 : 620) * m, atk: (big ? 210 : 150) + 13 * m, gv: 120, xpv: 120, r: big ? 2.2 : 1.9, as: .6, ms: 4, rng: 3.4, arm: 30, mr: 30, name: big ? 'Colossus' : 'Tidewyrm' }); this.say(big ? 'The Colossus has awoken' : 'The Tidewyrm has surfaced', { team: 2, big: 1, v: big ? 'colossusUp' : 'wyrmUp' }); } }
   }
 
@@ -355,7 +361,7 @@ class Game {
     if (h.dead) { h.resp -= dt; if (h.resp <= 0) { const f = FOUNT[h.team]; h.dead = false; this.calc(h); h.hp = h.mhp; h.mana = h.mmp; h.x = h.px = f.x + this.rnd() * 3; h.y = h.py = f.y + this.rnd() * 3; h.buffs = []; this.agg(h); h.by = {}; h.stk = 0; h.ai.mode = null; this.ev.push({ k: 'respawn', id: h.id, x: h.x, y: h.y }); } h.gold += 2 * dt * (h.team && this.diff === 2 ? 1.12 : 1); h.earned += 2 * dt; return; }
     this.calc(h); const ooc = this.t - h.hurtT > 5; h.hp = Math.min(h.mhp, h.hp + h.reg * dt * (ooc ? 2.2 : 1) + (ooc && h.fxs.titan ? h.mhp * .025 * dt : 0)); h.mana = Math.min(h.mmp, h.mana + (5 + h.lvl * .7) * dt * (h.fxs.flow ? 2 : 1) * (h.az ? 2 : 1));
     if (this.t > 5) { const g = 2.1 * dt * (h.team && this.diff === 2 ? 1.12 : 1) * (h.slot === 'roam' ? 1.25 : 1); h.gold += g; h.earned += g; }
-    const f = FOUNT[h.team], e = FOUNT[1 - h.team]; h.safe = this.d(h, f) < 11; if (h.safe) { this.buff(h, 'home', 5, .35, h); h.hp = Math.min(h.mhp, h.hp + h.mhp * .16 * dt); h.mana = Math.min(h.mmp, h.mana + h.mmp * .2 * dt); } if (this.d(h, e) < 10) this.dmg(this['core' + (1 - h.team)], h, h.mhp * .3 * dt, 'true', { dot: 1 });
+    const f = FOUNT[h.team], e = FOUNT[1 - h.team]; h.safe = this.d(h, f) < 11; if (h.safe) { this.buff(h, 'home', 4, .2, h); h.hp = Math.min(h.mhp, h.hp + h.mhp * .16 * dt); h.mana = Math.min(h.mmp, h.mana + h.mmp * .2 * dt); } if (this.d(h, e) < 10) this.dmg(this['core' + (1 - h.team)], h, h.mhp * .3 * dt, 'true', { dot: 1 });
     for (let i = 0; i < 3; i++) if (h.cd[i] > 0) h.cd[i] = Math.max(0, h.cd[i] - dt); if (h.cdS > 0) h.cdS = Math.max(0, h.cdS - dt); if (h.cdH > 0) h.cdH = Math.max(0, h.cdH - dt); h.bush = -1; for (let i = 0; i < BUSHES.length; i++) if (Math.hypot(h.x - BUSHES[i].x, h.y - BUSHES[i].y) < BUSHES[i].r) { h.bush = i; break; }
     if (h.fxs.crest && (this.tick0 % 15 === 0)) for (const o of this.heroes) if (o.team !== h.team && !o.dead && this.d(o, h) < 7) this.buff(o, 'chill', .8, .25, h);
     if (h.dash) return; if (h.recall) { h.recall -= dt; if (h.recall <= 0) { h.recall = 0; this.fx('beam', h, { c: h.team ? 0xff8a7a : 0x8ab8ff }); const q = FOUNT[h.team]; this.put(h, q.x, q.y); this.fx('beam', h, { c: h.team ? 0xff8a7a : 0x8ab8ff }); } }
@@ -406,4 +412,4 @@ class Game {
   }
   zoneTick(dt) { for (const z of this.zones) { z.t += dt; z.a += dt; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; if (z.follow.dead) z.end = 1; } if (z.a >= z.tick && !z.end) { z.a -= z.tick; const last = z.t >= z.dur - z.tick * .5; this.tagged(z.tag, () => z.on(z, last)); if (last) z.end = 1; } if (z.t > z.dur + .1) z.end = 1; } this.zones = this.zones.filter(z => !z.end); }
 }
-Object.assign(globalThis, { Game, M, STEP, LANES, LANE_LEN, WALLS, BUSHES, CAMPS, PITS, FOUNT, CORE, TURRETS, lanePt, laneAt, clamp, losClear, navBlocked, nearFree, XP_NEED, MAX_LVL, segD });
+Object.assign(globalThis, { PACE, Game, M, STEP, LANES, LANE_LEN, WALLS, BUSHES, CAMPS, PITS, FOUNT, CORE, TURRETS, lanePt, laneAt, clamp, losClear, navBlocked, nearFree, XP_NEED, MAX_LVL, segD });

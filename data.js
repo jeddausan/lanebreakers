@@ -11,7 +11,7 @@ const HEROES = {
   gorrun: {
     name: 'Gorrun', title: 'The walking quarry', role: 'Tank', slot: 'roam', color: '#c98a3c', diff: 1,
     lore: 'Starts fights and soaks the damage. Leap in, knock everyone up, then stand in front of your marksman.',
-    base: { hp: 2850, hpG: 235, atk: 112, atkG: 7, arm: 26, armG: 4.6, mr: 18, mrG: 2.4, as: .82, asG: .012, ms: 6.3, rng: 2.6, reg: 9, mp: 480, mpG: 80 },
+    base: { hp: 2850, hpG: 235, atk: 112, atkG: 7, arm: 26, armG: 4.6, mr: 18, mrG: 2.4, as: .82, asG: .012, ms: 5.7, rng: 2.6, reg: 9, mp: 480, mpG: 80 },
     build: ['ironboots', 'titan', 'bramble', 'stillwater', 'crest', 'dawn'],
     passive: { name: 'Living rock', icon: 'rock', txt: 'Every fifth hit taken from a hero hardens into a shield worth 7% of max HP.' },
     onHurt(g, h, s) { if (s && s.kind === 'hero') { h.stk = (h.stk || 0) + 1; if (h.stk >= 5) { h.stk = 0; g.buff(h, 'shield', 4, h.mhp * .07, h); g.passive(h); } } },
@@ -27,7 +27,7 @@ const HEROES = {
   liora: {
     name: 'Liora', title: 'Keeper of the last lantern', role: 'Support', slot: 'roam', color: '#f2b632', diff: 1,
     lore: 'Keeps the team alive. Stay a step behind the front line and time your heals for when they are needed.',
-    base: { hp: 2480, hpG: 175, atk: 108, atkG: 6, arm: 18, armG: 3.4, mr: 18, mrG: 2, as: .85, asG: .012, ms: 6.3, rng: 8, reg: 8, mp: 560, mpG: 110 },
+    base: { hp: 2480, hpG: 175, atk: 108, atkG: 6, arm: 18, armG: 3.4, mr: 18, mrG: 2, as: .85, asG: .012, ms: 5.7, rng: 8, reg: 8, mp: 560, mpG: 110 },
     build: ['sageboots', 'bell', 'conduit', 'frosttome', 'stillwater', 'dawn'],
     passive: { name: 'Afterglow', icon: 'heart', txt: 'Casting any skill also heals the most wounded ally hero nearby.' },
     onCast(g, h) { let b = null; for (const u of g.heroes) if (u.team === h.team && !u.dead && g.d(u, h) < 10 && (!b || u.hp / u.mhp < b.hp / b.mhp)) b = u; if (b) { if (b.hp < b.mhp) g.passive(h); g.heal(h, b, 60 + 14 * h.lvl + .25 * h.pow); } },
@@ -43,7 +43,7 @@ const HEROES = {
   drexa: {
     name: 'Drexa', title: 'The grudge-holder', role: 'Fighter', slot: 'top', color: '#d8432f', diff: 1,
     lore: 'Hits harder the closer she is to dying. Trade blows in lane, then turn on Red hour and refuse to fall over.',
-    base: { hp: 2680, hpG: 205, atk: 124, atkG: 9.5, arm: 22, armG: 4, mr: 16, mrG: 2, as: .9, asG: .016, ms: 6.5, rng: 2.8, reg: 9, mp: 420, mpG: 75 },
+    base: { hp: 2680, hpG: 205, atk: 124, atkG: 9.5, arm: 22, armG: 4, mr: 16, mrG: 2, as: .9, asG: .016, ms: 5.9, rng: 2.8, reg: 9, mp: 420, mpG: 75 },
     build: ['ironboots', 'warpath', 'marrow', 'cleaver', 'titan', 'dawn'],
     passive: { name: 'Grudge', icon: 'fist', txt: 'Deals up to 28% more damage as her own HP drops.' },
     mod: (g, h, t, d) => d * (1 + .28 * (1 - h.hp / h.mhp)),
@@ -60,7 +60,7 @@ const HEROES = {
   tavrik: {
     name: 'Tavrik', title: 'Harpooner of the cold coast', role: 'Fighter', slot: 'top', color: '#2f8f9e', diff: 2,
     lore: 'Drags one enemy out of position and finishes them. Land the harpoon and the rest is easy.',
-    base: { hp: 2620, hpG: 195, atk: 126, atkG: 9.5, arm: 21, armG: 3.9, mr: 16, mrG: 2, as: .88, asG: .015, ms: 6.5, rng: 3.4, reg: 9, mp: 430, mpG: 78 },
+    base: { hp: 2620, hpG: 195, atk: 126, atkG: 9.5, arm: 21, armG: 3.9, mr: 16, mrG: 2, as: .88, asG: .015, ms: 5.9, rng: 3.4, reg: 9, mp: 430, mpG: 78 },
     build: ['ironboots', 'cleaver', 'warpath', 'lastword', 'oath', 'marrow'],
     passive: { name: 'Barbed', icon: 'drop', txt: 'Attacks and skills leave a bleed that hurts for 3 seconds.' },
     bleed(g, h, t) { g.passive(h); g.dot(t, h, 3, (16 + 3.2 * h.lvl + .1 * bonusAtk(h)), 'phy', 'bleed'); },
@@ -77,7 +77,7 @@ const HEROES = {
   sable: {
     name: 'Sable', title: 'The unpaid debt', role: 'Assassin', slot: 'jungle', color: '#6a4bb5', diff: 3,
     lore: 'Clears the jungle, then deletes whoever is standing alone. Dash, throw, strike, leave.',
-    base: { hp: 2420, hpG: 175, atk: 128, atkG: 10.5, arm: 18, armG: 3.5, mr: 15, mrG: 1.8, as: .95, asG: .016, ms: 6.8, rng: 2.6, reg: 9, mp: 420, mpG: 80 },
+    base: { hp: 2420, hpG: 175, atk: 128, atkG: 10.5, arm: 18, armG: 3.5, mr: 15, mrG: 1.8, as: .95, asG: .016, ms: 6.1, rng: 2.6, reg: 9, mp: 420, mpG: 80 },
     build: ['swiftboots', 'cleaver', 'lastword', 'warpath', 'widow', 'dawn'],
     passive: { name: 'Exposed', icon: 'eye', txt: 'Skill hits expose a target. The next basic attack on them deals bonus damage and cuts cooldowns by 1 second.' },
     onHit(g, h, t) { g.buff(t, 'mark', 4, 1, h); },
@@ -94,7 +94,7 @@ const HEROES = {
   kiri: {
     name: 'Kiri', title: 'Daughter of the high wind', role: 'Assassin', slot: 'jungle', color: '#3fae7a', diff: 2,
     lore: 'Slips in unseen and cuts a whole group to ribbons. Wait until their stuns are used, then press your ultimate.',
-    base: { hp: 2440, hpG: 178, atk: 126, atkG: 10, arm: 18, armG: 3.5, mr: 15, mrG: 1.8, as: 1, asG: .018, ms: 6.8, rng: 2.8, reg: 9, mp: 420, mpG: 80 },
+    base: { hp: 2440, hpG: 178, atk: 126, atkG: 10, arm: 18, armG: 3.5, mr: 15, mrG: 1.8, as: 1, asG: .018, ms: 6.1, rng: 2.8, reg: 9, mp: 420, mpG: 80 },
     build: ['swiftboots', 'warpath', 'cleaver', 'lastword', 'marrow', 'dawn'],
     passive: { name: 'Tailwind', icon: 'wind', txt: 'Casting a skill grants 30% attack speed and 10% move speed for 3 seconds.' },
     onCast(g, h) { g.buff(h, 'as', 3, .3, h); g.buff(h, 'ms', 3, .1, h); g.passive(h); },
@@ -110,7 +110,7 @@ const HEROES = {
   ignara: {
     name: 'Ignara', title: 'Who swallowed the furnace', role: 'Mage', slot: 'mid', color: '#ef6c1a', diff: 1,
     lore: 'Huge damage from far away, no way to escape. Keep your distance and drop the sun on a clustered team.',
-    base: { hp: 2350, hpG: 165, atk: 108, atkG: 5, arm: 16, armG: 3.2, mr: 16, mrG: 1.8, as: .84, asG: .01, ms: 6.3, rng: 8, reg: 7, mp: 560, mpG: 115 },
+    base: { hp: 2350, hpG: 165, atk: 108, atkG: 5, arm: 16, armG: 3.2, mr: 16, mrG: 1.8, as: .84, asG: .01, ms: 5.7, rng: 8, reg: 7, mp: 560, mpG: 115 },
     build: ['sageboots', 'conduit', 'comet', 'prism', 'everburn', 'leechroot'],
     passive: { name: 'Smoulder', icon: 'flame', txt: 'Skill hits burn for 3.6% of the target\'s max HP over 3 seconds.' },
     onHit(g, h, t) { g.passive(h); g.dot(t, h, 3, Math.min(t.mhp * .012, t.kind === 'hero' ? 1e9 : 90), 'mag', 'burn'); },
@@ -126,7 +126,7 @@ const HEROES = {
   nivara: {
     name: 'Nivara', title: 'The quiet winter', role: 'Mage', slot: 'mid', color: '#4aa3e0', diff: 2,
     lore: 'Slows, roots and freezes. She can step out of danger, so play closer than other mages and lock targets down.',
-    base: { hp: 2400, hpG: 168, atk: 108, atkG: 5, arm: 17, armG: 3.3, mr: 17, mrG: 1.9, as: .84, asG: .01, ms: 6.3, rng: 7.8, reg: 7, mp: 560, mpG: 115 },
+    base: { hp: 2400, hpG: 168, atk: 108, atkG: 5, arm: 17, armG: 3.3, mr: 17, mrG: 1.9, as: .84, asG: .01, ms: 5.7, rng: 7.8, reg: 7, mp: 560, mpG: 115 },
     build: ['sageboots', 'conduit', 'frosttome', 'comet', 'prism', 'stillwater'],
     passive: { name: 'Rimebound', icon: 'snow', txt: 'Deals 14% more damage to slowed, rooted or stunned enemies.' },
     mod: (g, h, t, d) => { if (!(t.slow || t.root || t.stun)) return d; g.passive(h); return d * 1.14; },
@@ -142,7 +142,7 @@ const HEROES = {
   rafe: {
     name: 'Rafe', title: 'Wanted in nine valleys', role: 'Marksman', slot: 'bot', color: '#a8672c', diff: 1,
     lore: 'Steady damage from behind the line. Save Quickstep for the assassin, not for chasing.',
-    base: { hp: 2360, hpG: 165, atk: 128, atkG: 11, arm: 18, armG: 3.2, mr: 15, mrG: 1.7, as: 1, asG: .022, ms: 6.3, rng: 8.6, reg: 7, mp: 420, mpG: 80 },
+    base: { hp: 2360, hpG: 165, atk: 128, atkG: 11, arm: 18, armG: 3.2, mr: 15, mrG: 1.7, as: 1, asG: .022, ms: 5.7, rng: 8.6, reg: 7, mp: 420, mpG: 80 },
     build: ['swiftboots', 'repeater', 'widow', 'marrow', 'giant', 'cleaver'],
     passive: { name: 'Fourth round', icon: 'bullet', txt: 'Every fourth basic attack deals 65% more damage and splashes around the target.' },
     onAtk(g, h, t) { h.stk = (h.stk || 0) + 1; if (h.stk >= 4) { h.stk = 0; g.passive(h); g.fx('boom', t, { r: 2.2, c: 0xffc46b }); g.area(t.x, t.y, 2.6, h.team, u => g.dmg(h, u, h.atk * .65, 'phy', {})); } },
@@ -158,7 +158,7 @@ const HEROES = {
   wrenna: {
     name: 'Wrenna', title: 'Never missed twice', role: 'Marksman', slot: 'bot', color: '#7c9b2e', diff: 2,
     lore: 'The longest reach in the game. Her ultimate crosses the whole map, so watch the other lanes.',
-    base: { hp: 2330, hpG: 162, atk: 126, atkG: 10.8, arm: 18, armG: 3.1, mr: 15, mrG: 1.7, as: 1.01, asG: .023, ms: 6.3, rng: 9.3, reg: 7, mp: 420, mpG: 82 },
+    base: { hp: 2330, hpG: 162, atk: 126, atkG: 10.8, arm: 18, armG: 3.1, mr: 15, mrG: 1.7, as: 1.01, asG: .023, ms: 5.7, rng: 9.3, reg: 7, mp: 420, mpG: 82 },
     build: ['swiftboots', 'giant', 'repeater', 'widow', 'marrow', 'cleaver'],
     passive: { name: 'Steady aim', icon: 'target', txt: 'Each attack on the same target grants 4% attack speed, up to 32%.' },
     onAtk(g, h, t) { if (h.stT !== t.id) { h.stT = t.id; h.stk = 0; } if (h.stk === 7) g.passive(h); h.stk = Math.min(8, (h.stk || 0) + 1); g.buff(h, 'aim8', 3, h.stk * .04, h); },
@@ -174,7 +174,7 @@ const HEROES = {
   tallow: {
     name: 'Tallow', title: 'The cartographer of hollows', role: 'Skirmisher', slot: 'jungle', color: '#a9743a', diff: 2,
     lore: 'Reads the jungle like his own chart. His tracks give away anyone he touches, so strike first and call the fight.',
-    base: { hp: 2420, hpG: 170, atk: 120, atkG: 10, arm: 18, armG: 3.3, mr: 15, mrG: 1.8, as: .98, asG: .02, ms: 6.6, rng: 6.5, reg: 8, mp: 430, mpG: 82 },
+    base: { hp: 2420, hpG: 170, atk: 120, atkG: 10, arm: 18, armG: 3.3, mr: 15, mrG: 1.8, as: .98, asG: .02, ms: 5.9, rng: 6.5, reg: 8, mp: 430, mpG: 82 },
     build: ['swiftboots', 'warpath', 'repeater', 'cleaver', 'lastword', 'dawn'],
     passive: { name: 'Dust Trail', icon: 'target', txt: 'Enemy heroes you damage leave glowing footprints for 4 seconds, seen through fog, bushes and invisibility. Deals 15% more damage to jungle monsters and epic objectives.' },
     mod: (g, h, t, a) => t.kind === 'monster' ? a * 1.15 : a,
