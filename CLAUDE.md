@@ -46,6 +46,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 ## Design skills
 `.claude/skills/` holds UI UX Pro Max (seven skills, MIT, copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at 990fab9). Use it for interface work; the interface rules below win over its advice. Its logo and banner generators call outside AI services, so ask Jed before running those.
 
+`effekseer-vfx` and `vfx-review` (MIT, github.com/kanaworksai-hue/effekseer-vfx-skill at b0eea10) make Effekseer effects for Godot or Unity. The game's effects are its own Three.js code, so they would need EffekseerForWebGL first; building and rendering need macOS (Apple silicon) or Windows with Godot 4. Ask Jed before running their setup (about 250 MB).
+
 ## Current state
 - 11 heroes; each match takes one per position (three junglers: Sable, Kiri, Tallow, so one sits out each side).
 - Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
