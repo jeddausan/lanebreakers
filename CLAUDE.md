@@ -9,6 +9,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Play: `npx serve .` (or any static server), then open the address. There is no build step.
 - Balance and crash test: `node test/simtest.js 10 1` plays 10 bot matches. Second number is difficulty: 0 easy, 1 normal, 2 hard.
   It prints winners, match length, and KDA, gold and damage per hero. Run it after any change to data.js, sim.js or ai.js.
+- Interface test: `node test/uitest.js [shotDir]` drives the page in Chromium at phone size (needs Playwright). Offline, set `THREE_JS` to a local three r128 `three.min.js`.
+- Phone play: GitHub Pages serves the repo root (`.nojekyll`, no build) at https://jeddausan.github.io/lanebreakers/ once switched on in the repo settings.
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
 
 ## Files (plain scripts, loaded in this order)
@@ -24,6 +26,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Works: hero select, 7 battle spells, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
+- Menu > Controls and view: joystick size, camera distance, frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes, portrait and landscape. NOT yet tested on a real phone.
 - Not built: online multiplayer (all other players are bots), accounts, skins, saved match history, music.
 

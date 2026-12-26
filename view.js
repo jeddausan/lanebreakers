@@ -2,7 +2,7 @@
    Ground x,y in the match becomes x,-z in the scene. */
 'use strict';
 const View = (() => {
-  let R, scene, cam, ov, ctx, W = 1, H = 1, dpr = 1, g = null, sun, T = 0, shake = 0, lobby, lobbyCam, lobbyRig, quality = 1;
+  let R, scene, cam, ov, ctx, W = 1, H = 1, dpr = 1, g = null, sun, T = 0, shake = 0, lobby, lobbyCam, lobbyRig, quality = 1, zoom = 1;
   const units = new Map(), projM = new Map(), zoneM = new Map(), fxs = [], nums = [], pool = {}, focus = { x: 20, y: 20 };
   const V3 = THREE.Vector3, tmp = new V3(), dummy = new THREE.Object3D(), col = new THREE.Color(), easeOut = t => 1 - (1 - t) ** 3;
   const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4242);
@@ -109,7 +109,7 @@ const View = (() => {
   function spike(x, y) { const o = new THREE.Mesh(geos.sp || (geos.sp = new THREE.ConeGeometry(.35, 2.2, 5)), bmat(0xd4f1ff)); o.rotation.set((Math.random() - .5) * .6, 0, (Math.random() - .5) * .6); scene.add(o); const a = { o, t: 0 }; a.fn = dt => { a.t += dt; const q = a.t < .15 ? a.t / .15 : 1 - Math.max(0, a.t - .6) / .4; w3(o, x, y, q * 1.1 - .9); return a.t < 1; }; anims.push(a); }
   function column(x, y, c, dur, r) { const mt = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .7, depthWrite: false }), o = new THREE.Mesh(geos.cy || (geos.cy = new THREE.CylinderGeometry(1, 1, 16, 12, 1, true)), mt); w3(o, x, y, 8); scene.add(o); const a = { o, t: 0, own: mt }; a.fn = dt => { a.t += dt; const q = a.t / dur; o.scale.set(r * (1 - q * .7), 1, r * (1 - q * .7)); mt.opacity = .75 * (1 - q); return q < 1; }; anims.push(a); }
   function bump(a, e) { if (me && Math.hypot(e.x - focus.x, e.y - focus.y) < 16) shake = Math.max(shake, a); }
-  const near = (x, y, r) => Math.hypot(x - focus.x, y - focus.y) < r;
+  const near = (x, y, r) => Math.hypot(x - focus.x, y - focus.y) < r * Math.max(1, zoom);
 
   /* ---------- Units ---------- */
   function mobRows(u) { const m = MOB_ROWS; return u.sub === 'ember' ? m.brute('#c4492c', '#8d2f20', '#ffb13d') : u.sub === 'azure' ? m.brute('#3f7fc4', '#28568d', '#9fe8ff') : u.sub === 'beetle' ? m.beetle() : u.sub === 'howler' ? m.howler() : u.sub === 'wyrm' ? m.wyrm() : m.colossus(u.kind === 'minion' ? u.team : undefined); }
@@ -183,7 +183,7 @@ const View = (() => {
   function start(game) { for (const [, o] of units) scene.remove(o.obj); units.clear(); for (const [, m] of projM) scene.remove(m); projM.clear(); for (const [, m] of zoneM) scene.remove(m); zoneM.clear(); while (fxs.length) scene.remove(fxs.pop().m); while (anims.length) scene.remove(anims.pop().o); nums.length = 0; g = game; me = g.me; terrain(); focus.x = me.x; focus.y = me.y; for (const u of g.units) addUnit(u); R.setClearColor(0x4f7d43, 1); }
   function frame(dt, al, look) {
     T += dt; let tx = me.rx ?? me.x, ty = me.ry ?? me.y; if (look) { tx = look.x; ty = look.y; } const k = look ? Math.min(1, dt * 14) : Math.min(1, dt * 11); focus.x += (tx - focus.x) * k; focus.y += (ty - focus.y) * k; if (Math.hypot(tx - focus.x, ty - focus.y) > 25) { focus.x = tx; focus.y = ty; }
-    const asp = W / H, tn = Math.tan(19 * Math.PI / 180), D = clamp(Math.max(31, 10.6 / (tn * asp)), 31, 54), an = .98; shake = Math.max(0, shake - dt * 2.4); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake; const oy = asp < 1 ? -2 : -.6; cam.position.set(focus.x + sx, Math.sin(an) * D + sy, -(focus.y + oy) + Math.cos(an) * D); cam.lookAt(focus.x + sx, 0, -(focus.y + oy));
+    const asp = W / H, tn = Math.tan(19 * Math.PI / 180), D = clamp(Math.max(31, 10.6 / (tn * asp)), 31, 54) * zoom, an = .98; shake = Math.max(0, shake - dt * 2.4); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake; const oy = asp < 1 ? -2 : -.6; cam.position.set(focus.x + sx, Math.sin(an) * D + sy, -(focus.y + oy) + Math.cos(an) * D); cam.lookAt(focus.x + sx, 0, -(focus.y + oy));
     drawUnits(dt, al); drawProj(dt, al); drawZones(dt); for (let i = fxs.length - 1; i >= 0; i--) if (!stepFx(fxs[i], dt)) { const f = fxs.splice(i, 1)[0]; scene.remove(f.m); pool[f.key].push(f.m); } for (let i = anims.length - 1; i >= 0; i--) if (!anims[i].fn(dt)) { const a = anims.splice(i, 1)[0]; scene.remove(a.o); if (a.own) a.own.dispose(); }
     stepParts(dt); fog(); tex.wave.offset.x = T * .03; tex.wave.offset.y = Math.sin(T * .5) * .08; const lt = me.lockT; aim.lock.visible = !!(lt && !lt.dead && !me.dead && seen(lt) && g.input.atk); if (aim.lock.visible) { w3(aim.lock, lt.rx ?? lt.x, lt.ry ?? lt.y, .15); const s = lt.r * 3 + .8; aim.lock.scale.set(s, s, 1); }
     R.render(scene, cam); overlay(dt);
@@ -193,6 +193,7 @@ const View = (() => {
   function lobbyFrame(dt, box, spin) { T += dt; ctx.clearRect(0, 0, W, H); R.setClearColor(0, 0); R.setScissorTest(false); R.clear(); if (!lobbyRig || !box || box.width < 10) return; const q = Math.min(1, (T - lobbyRig.born) / .28), e = easeOut(q); lobbyRig.root.scale.setScalar(.8 + .2 * e); lobbyRig.root.rotation.y = spin; const phase = (T - lobbyRig.born) % 4.5; poseRig(lobbyRig, 0, 0, phase > 1 && phase < 1.8 ? { k: 'atk', q: (phase - 1) / .8 } : phase > 2.8 && phase < 3.7 ? { k: 'cast', q: (phase - 2.8) / .9 } : null, T); lobbyCam.aspect = box.width / box.height; const need = Math.max(4, 3.5 / lobbyCam.aspect) / 2 / Math.tan(15 * Math.PI / 180); lobbyCam.position.set(0, 2.3, need + 1.2); lobbyCam.lookAt(0, 1.28, 0); lobbyCam.updateProjectionMatrix(); R.setViewport(box.x, H - box.y - box.height, box.width, box.height); R.setScissor(box.x, H - box.y - box.height, box.width, box.height); R.setScissorTest(true); R.render(lobby, lobbyCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
   function portraits(size = 144) { const out = {}, c = R.domElement, pw = W, ph = H, pd = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(size, size, false); R.setClearColor(0, 0); const pc = new THREE.PerspectiveCamera(26, 1, .1, 30); lobby.userData.ped.visible = false; for (const id of HERO_IDS) { const r = heroRig(id); poseRig(r, 0, 0, null, 0); r.root.rotation.y = -.35; lobby.add(r.root); const y = r.big ? 2.15 : 2.02; pc.position.set(0, y + .2, r.big ? 6.6 : 5.3); pc.lookAt(0, y - .28, 0); R.render(lobby, pc); const k = document.createElement('canvas'); k.width = k.height = size; k.getContext('2d').drawImage(c, 0, 0); out[id] = k; lobby.remove(r.root); } lobby.userData.ped.visible = true; R.setPixelRatio(pd); resize(); return out; }
   function setQuality(q) { quality = q; resize(); }
-  return { init, resize, start, frame, lobbyFrame, setLobby, portraits, handle, guide, groundAt, setQuality, terrain, get quality() { return quality; }, minimapBase: () => groundCanvas(256).c, info: () => R.info.render };
+  function setZoom(k) { zoom = k; }
+  return { init, resize, start, frame, lobbyFrame, setLobby, portraits, handle, guide, groundAt, setQuality, setZoom, terrain, get quality() { return quality; }, get zoom() { return zoom; }, minimapBase: () => groundCanvas(256).c, info: () => R.info.render };
 })();
 globalThis.View = View;

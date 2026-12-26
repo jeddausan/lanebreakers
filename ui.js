@@ -56,7 +56,7 @@
     const p = $('pop'); if (!p.hidden && anchor === from) { closeAll(); return; } closeAll(); anchor = from; $('veil').hidden = false; p.hidden = false; p.style.left = p.style.top = '0px'; p.innerHTML = opts.map((o, i) => `<button class="opt" type="button" style="--i:${i}" ${o.on === undefined ? '' : `role="radio" aria-checked="${o.on}"`} data-o="${i}">${icon(o.i)}<span><b>${esc(o.n)}</b>${o.t ? `<small>${esc(o.t)}</small>` : ''}</span></button>`).join('');
     const a = from.getBoundingClientRect(), b = app.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(a.left - b.left + (a.left + a.width / 2 > b.width / 2 ? a.width - w : 0), 8, Math.max(8, b.width - w - 8)) + 'px'; const below = a.bottom - b.top + 8, above = a.top - b.top - h - 8; p.style.top = clamp(below + h < b.height - 8 ? below : above > 8 ? above : 8, 8, Math.max(8, b.height - h - 8)) + 'px'; origin(p, from); replay(p); p.onclick = e => { const o = e.target.closest('[data-o]'); if (o) { play('tap'); const x = opts[+o.dataset.o]; closeAll(); x.go(); } };
   }
-  function openSheet(from, title, html, locked) { closeAll(); const s = $('sheet'); anchor = from; $('veil').hidden = false; s.hidden = false; s.innerHTML = `<header><h3>${esc(title)}</h3>${locked ? '' : `<button class="rb" type="button" id="shut" aria-label="Close">${icon('close')}</button>`}</header><div class="body">${html}</div>`; if (!locked) $('shut').onclick = closeAll; $('veil').dataset.lock = locked ? 1 : ''; origin(s, from); replay(s); }
+  function openSheet(from, title, html, locked, short) { closeAll(); const s = $('sheet'); s.classList.toggle('short', !!short); anchor = from; $('veil').hidden = false; s.hidden = false; s.innerHTML = `<header><h3>${esc(title)}</h3>${locked ? '' : `<button class="rb" type="button" id="shut" aria-label="Close">${icon('close')}</button>`}</header><div class="body">${html}</div>`; if (!locked) $('shut').onclick = closeAll; $('veil').dataset.lock = locked ? 1 : ''; origin(s, from); replay(s); }
   function closeAll() { $('pop').hidden = $('sheet').hidden = $('veil').hidden = true; $('veil').dataset.lock = ''; anchor = null; sheetTick = null; if (screen === 'play' && G && !G.over) paused = false; }
   $('veil').onclick = () => { if (!$('veil').dataset.lock) closeAll(); };
 
@@ -100,9 +100,22 @@
   function castNow(i, aim) { const s = i === 3 ? SPELLS[me.spell] : me.def.skills[i]; if (G.cast(me, i, s.type === 'self' ? null : aim)) { if (coachI === 3) nextCoach(); } }
 
   const lz = $('leftZone'), stk = $('stick'), nub = stk.firstElementChild;
-  lz.addEventListener('pointerdown', e => { audio(); e.preventDefault(); if (stick) return; lz.setPointerCapture(e.pointerId); stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; const b = app.getBoundingClientRect(); stk.style.left = e.clientX - b.left - 64 + 'px'; stk.style.bottom = b.bottom - e.clientY - 64 + 'px'; });
-  lz.addEventListener('pointermove', e => { if (!stick || stick.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy), m = 52; if (d > m) { dx *= m / d; dy *= m / d; } nub.style.transform = `translate(${dx}px,${dy}px)`; const v = d > 7 ? Math.max(.55, Math.min(1, d / m)) : 0; G.input.mx = v * (dx / (Math.hypot(dx, dy) || 1)); G.input.my = -v * (dy / (Math.hypot(dx, dy) || 1)); if (coachI === 0 && d > 20) setTimeout(nextCoach, 1500), coachI = .5; });
+  lz.addEventListener('pointerdown', e => { audio(); e.preventDefault(); if (stick) return; lz.setPointerCapture(e.pointerId); stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; const b = app.getBoundingClientRect(); const r = pref('stick') / 2; stk.style.left = e.clientX - b.left - r + 'px'; stk.style.bottom = b.bottom - e.clientY - r + 'px'; });
+  lz.addEventListener('pointermove', e => { if (!stick || stick.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy), m = 52 * pref('stick') / 128; if (d > m) { dx *= m / d; dy *= m / d; } nub.style.transform = `translate(${dx}px,${dy}px)`; const v = d > 7 ? Math.max(.55, Math.min(1, d / m)) : 0; G.input.mx = v * (dx / (Math.hypot(dx, dy) || 1)); G.input.my = -v * (dy / (Math.hypot(dx, dy) || 1)); if (coachI === 0 && d > 20) setTimeout(nextCoach, 1500), coachI = .5; });
   const stickEnd = e => { if (!stick || stick.id !== e.pointerId) return; stick = null; nub.style.transform = ''; stk.style.left = stk.style.bottom = ''; if (G) G.input.mx = G.input.my = 0; }; lz.addEventListener('pointerup', stickEnd); lz.addEventListener('pointercancel', stickEnd);
+
+  /* ---------- Controls and view settings, kept on this device ---------- */
+  const PREFS = [
+    { k: 'stick', n: 'Joystick size', d: 128, o: [[104, 'Small'], [128, 'Medium'], [160, 'Large']] },
+    { k: 'zoom', n: 'Camera distance', d: 1, o: [[.85, 'Near'], [1, 'Normal'], [1.18, 'Far']] },
+    { k: 'fps', n: 'Frame rate', d: false, o: [[false, 'Hidden'], [true, 'Shown']] }];
+  const pref = k => { const p = PREFS.find(p => p.k === k), v = store.get(k, p.d); return p.o.some(o => o[0] === v) ? v : p.d; };
+  function applyPrefs() { stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); }
+  function openPrefs() {
+    openSheet($('menuBtn'), 'Controls and view', `<div class="prefs">${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, true); paused = true;
+    document.querySelector('#sheet .body').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; store.set(b.dataset.set, JSON.parse(b.dataset.v)); for (const x of b.parentElement.children) x.setAttribute('aria-checked', x === b); applyPrefs(); play('tap'); };
+  }
+  applyPrefs();
 
   /* ---------- Keyboard and mouse ---------- */
   const keys = {}; let mouse = { x: 0, y: 0 }; app.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const b = app.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; } });
@@ -113,7 +126,7 @@
 
   $('shopBtn').onclick = openShop; $('listBtn').onclick = openScore; $('quick').onclick = () => { const id = G.nextItem(me); if (id) G.buy(me, id); };
   $('cmdBtn').onclick = e => { const go = (k, txt) => () => { G.call = { k, t: G.t + 14, lane: ['top', 'mid', 'bot'].sort((a, b) => laneAt(a, me.x, me.y).d - laneAt(b, me.x, me.y).d)[0] }; say(txt, 'a', true); play('horn', .6); }; menu(e.currentTarget, [{ i: 'attack', n: 'Attack', t: 'Everyone pushes the lane you are in.', go: go('attack', 'Pushing with you') }, { i: 'gather', n: 'Gather', t: 'Allies come to you.', go: go('gather', 'On the way') }, { i: 'retreat', n: 'Fall back', t: 'Allies leave the fight and head home.', go: go('retreat', 'Falling back') }]); };
-  $('menuBtn').onclick = e => { menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); audio(); } }, { i: 'eye', n: View.quality < 1 ? 'Sharper picture' : 'Faster picture', t: View.quality < 1 ? 'Draw at full detail' : 'Lower detail for a smoother game', go() { autoQ = false; View.setQuality(View.quality < 1 ? 1 : .65); } }, ...(document.fullscreenEnabled ? [{ i: 'gather', n: document.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
+  $('menuBtn').onclick = e => { menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); audio(); } }, { i: 'eye', n: View.quality < 1 ? 'Sharper picture' : 'Faster picture', t: View.quality < 1 ? 'Draw at full detail' : 'Lower detail for a smoother game', go() { autoQ = false; View.setQuality(View.quality < 1 ? 1 : .65); } }, ...(document.fullscreenEnabled ? [{ i: 'gather', n: document.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'gather', n: 'Controls and view', t: 'Joystick, camera and frame rate', go: openPrefs }, { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
 
   /* ---------- Minimap ---------- */
   let mapBase = null, peek = null; const mc = $('map'), mx = mc.getContext('2d');
@@ -149,9 +162,10 @@
   }
 
   /* ---------- Main loop ---------- */
-  let autoQ = true, slow = 0, frames = 0;
+  let autoQ = true, slow = 0, frames = 0, fpsN = 0, fpsT = 0;
   function loop(now) {
-    requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
+    requestAnimationFrame(loop); const raw = (now - last) / 1000 || .016, dt = Math.min(.1, raw); last = now;
+    fpsN++; fpsT += raw; if (fpsT >= .5) { set($('fps'), `${Math.round(fpsN / fpsT)} fps, ${Math.round(View.quality * 100)}%`); fpsN = fpsT = 0; }
     if (screen === 'lobby' || screen === 'versus') { if (screen === 'lobby') { spin += dt * .25; const b = app.getBoundingClientRect(), r = $('stage').getBoundingClientRect(), wide = r.width > r.height * 1.1, h = r.height - 56; View.lobbyFrame(dt, { x: r.left - b.left + (wide ? r.width * .3 : r.width * .28), y: r.top - b.top + 56, width: r.width * (wide ? .7 : .72), height: h }, spin); } return; }
     if (!G) return; if (!paused) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { G.update(); acc -= STEP; } if (acc > STEP) acc = 0; events(); if (!G) return; }
     if (held) guideNow(held.hot); View.frame(paused ? 0 : dt, Math.min(1, acc / STEP), peek || (me.dead ? (G.heroes.find(h => h.id === (me.lastBy && me.lastBy.id) && !h.dead && h.seen[me.team]) && me.resp > me.respM - 2.5 ? { x: me.x, y: me.y } : { x: me.x, y: me.y }) : null)); hudT += dt; if (hudT > .1) { hudT = 0; hud(); drawMap(); if (sheetTick) sheetTick(); }
