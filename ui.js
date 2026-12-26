@@ -137,6 +137,15 @@
   addEventListener('keyup', e => { keys[e.code] = 0; if (!G) return; if (e.code === 'Space' || e.code === 'KeyJ') G.input.atk = null; kmove(); });
   addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (G) { G.input.mx = G.input.my = 0; G.input.atk = null; } });
 
+  /* A phone only makes a "click" from the first finger down, so with a thumb on the joystick every other
+     button would be dead. Taps by another finger are turned into clicks here, and if a browser sends its
+     own click for the same tap, that one is dropped so nothing is bought twice. */
+  { const taps = new Map(); let made = null, madeAt = 0;
+    addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest?.('button'); if (b && !b.closest('#pad, #mid')) taps.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); }, true);
+    addEventListener('pointercancel', e => taps.delete(e.pointerId), true);
+    addEventListener('pointerup', e => { const t = taps.get(e.pointerId); if (!t) return; taps.delete(e.pointerId); if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14 || t.b.disabled || !t.b.contains(document.elementFromPoint(e.clientX, e.clientY))) return; made = t.b; madeAt = e.timeStamp; t.b.click(); }, true);
+    addEventListener('click', e => { if (e.isTrusted && made && e.timeStamp - madeAt < 600 && made.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
   $('shopBtn').onclick = openShop; $('listBtn').onclick = openScore; $('quick').onclick = () => { const id = G.nextItem(me); if (id) G.buy(me, id); };
   $('cmdBtn').onclick = e => { const go = (k, txt) => () => { G.call = { k, t: G.t + 14, lane: G.lanes.slice().sort((a, b) => laneAt(a, me.x, me.y).d - laneAt(b, me.x, me.y).d)[0] }; say(txt, 'a', true); play('horn', .6); }; menu(e.currentTarget, [{ i: 'attack', n: 'Attack', t: 'Everyone pushes the lane you are in.', go: go('attack', 'Pushing with you') }, { i: 'gather', n: 'Gather', t: 'Allies come to you.', go: go('gather', 'On the way') }, { i: 'retreat', n: 'Fall back', t: 'Allies leave the fight and head home.', go: go('retreat', 'Falling back') }]); };
   $('menuBtn').onclick = e => { const screenDoc = window.frameElement?.ownerDocument || document; menu(e.currentTarget, [{ i: 'check', n: 'Resume', go() { } }, { i: 'orb', n: sound ? 'Sound is on' : 'Sound is off', t: 'Tap to switch', go() { sound = !sound; store.set('sound', sound); Sound.enable(sound); } }, ...(screenDoc.fullscreenEnabled ? [{ i: 'gather', n: screenDoc.fullscreenElement ? 'Leave full screen' : 'Full screen', go() { const p = screenDoc.fullscreenElement ? screenDoc.exitFullscreen() : screenDoc.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => tip('Full screen is not available here')); } }] : []), { i: 'gear', n: 'Settings', t: 'Sound, controls and graphics', go: () => openPrefs() }, { i: 'close', n: 'Leave match', t: 'Ends this match and returns to hero select.', go: leave }]); paused = true; };
