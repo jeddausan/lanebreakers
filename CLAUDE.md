@@ -23,7 +23,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `sim.js`    the match engine: map, walls, pathfinding, combat, buffs, gold, XP, waves, camps, bosses, vision. Fixed 30 steps a second, no DOM.
 - `ai.js`     bot decisions (`think`) and the team plan (`plan`). Adds methods to `Game`.
 - `icons.js`  24 x 24 SVG icons.
-- `art.js`    painted tile art for every ability, battle spell and item, keyed by ability name, spell name or item id.
+- `art.js`    tile art for every ability, battle spell and item, keyed by ability name, spell name or item id. `art/icons.webp` is Jed's icon sheet (81 tiles of 80 px, 9 to a row, order in `SHEET`); Tallow's four abilities are not on it and are drawn in the file.
 - `gfx.js`    lighting, the shared surface material, shadows, glow and colour pass, graphics tiers.
 - `models.js` shape builder, minions, monsters and buildings.
 - `terrain.js` ground, river, trees, rocks and grass, and the dressing: contact shade and cloud shadows, inlaid base floors, lane-edge stones, river banks, lanterns, banners, flagstone lanes, stone walls with rune pillars on `WALLS`, plank bridges (flat, so movement is unchanged), braziers, crates and barrels.
