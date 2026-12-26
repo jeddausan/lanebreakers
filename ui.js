@@ -39,10 +39,10 @@
     closeAll(); watching = watch || null; pv = null;
     G = new Game(watching ? { hero: watching.hero, diff, botPlayer: true } : { hero: pick, spell: mySpell(), diff, mode, allies: Meta.allies() }); me = G.me; $('hud').classList.toggle('watching', !!watching); $('watchBar').hidden = !watching;
     if (watching) { me.name = watching.n; $('watchBar').firstElementChild.textContent = `Watching ${watching.n}`; }
-    else { me.build = Meta.state.builds[me.hero]; me.tint = Meta.tintOf(me.hero); for (const f of Meta.friends()) { const h = f.invited && G.heroes.find(h => h.team === 0 && h !== me && h.hero === f.hero); if (h) h.name = f.n; } } Sound.music(null); play('count'); show('versus'); $('cmdBtn').hidden = G.mode === 1; [...document.querySelectorAll('#versus .side')].forEach((el, t) => { el.replaceChildren(...G.heroes.filter(h => h.team === 1 - t).map((h, i) => { const fg = document.createElement('figure'), cp = document.createElement('figcaption'); fg.style.setProperty('--c', h.def.color); fg.style.setProperty('--i', i); if (h === me) fg.className = 'me'; cp.textContent = h.name; fg.append(face(h.hero), cp); return fg; })); });
+    else { me.build = Meta.state.builds[me.hero]; me.tint = Meta.tintOf(me.hero); for (const f of Meta.friends()) { const h = f.invited && G.heroes.find(h => h.team === 0 && h !== me && h.hero === f.hero); if (h) h.name = f.n; } } Sound.music(null); CombatAudio.start(G); play('count'); show('versus'); $('cmdBtn').hidden = G.mode === 1; [...document.querySelectorAll('#versus .side')].forEach((el, t) => { el.replaceChildren(...G.heroes.filter(h => h.team === 1 - t).map((h, i) => { const fg = document.createElement('figure'), cp = document.createElement('figcaption'); fg.style.setProperty('--c', h.def.color); fg.style.setProperty('--i', i); if (h === me) fg.className = 'me'; cp.textContent = h.name; fg.append(face(h.hero), cp); return fg; })); });
     setTimeout(() => { View.start(G); buildPad(); drawMapBase(); setTimeout(() => { show('play'); View.resize(); Sound.music('battle'); paused = false; acc = 0; coach(); }, 1500); }, 60);
   }
-  function leave() { closeAll(); G = me = null; watching = null; paused = false; Sound.music('lobby'); show('lobby'); View.resize(); lobby(); }
+  function leave() { closeAll(); CombatAudio.stop(); G = me = null; watching = null; paused = false; Sound.music('lobby'); show('lobby'); View.resize(); lobby(); }
   /* The core has fallen: the controls step aside, the camera goes to the blast, then the verdict, then the numbers. */
   function ending() {
     const game = G; closeAll(); $('hud').classList.add('ending'); Sound.music(null); let shown = false;
@@ -124,17 +124,25 @@
 
   /* ---------- Controls and view settings, kept on this device ---------- */
   const PREFS = [
-    { k: 'music', n: 'Music', d: 2, o: [[0, 'Off'], [1, 'Low'], [2, 'High']] },
-    { k: 'sfx', n: 'Effects', d: 2, o: [[0, 'Off'], [1, 'Low'], [2, 'High']] },
     { k: 'stick', n: 'Joystick', d: 112, o: [[96, 'Small'], [112, 'Medium'], [136, 'Large']] },
     { k: 'zoom', n: 'Camera', d: 1, o: [[.85, 'Near'], [1, 'Normal'], [1.18, 'Far']] },
     { k: 'gfx', n: 'Graphics', d: 'auto', o: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] },
     { k: 'fps', n: 'Frame rate', d: false, o: [[false, 'Hidden'], [true, 'Shown']] }];
   const pref = k => { const p = PREFS.find(p => p.k === k), v = store.get(k, p.d); return p.o.some(o => o[0] === v) ? v : p.d; };
-  function applyPrefs() { const q = pref('gfx'); autoQ = q === 'auto'; View.setTier(q === 'auto' ? 'high' : q); stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); Sound.set('music', pref('music')); Sound.set('sfx', pref('sfx')); }
+  /* Volumes, 0 to 100. Music and effects take over from the old Off / Low / High choices. */
+  const VOLS = [['master', 'Master', 100], ['music', 'Music', 70, 'music'], ['sfx', 'SFX', 80, 'sfx'], ['voice', 'Voice', 90], ['ui', 'UI', 80]];
+  const vols = k => { const [, , d, old] = VOLS.find(v => v[0] === k), was = old && store.get(old, null), v = store.get('vol.' + k, null); return typeof v === 'number' ? Math.max(0, Math.min(100, v)) : [0, 1, 2].includes(was) ? [0, d * .6, d][was] : d; };
+  function applyPrefs() { const q = pref('gfx'); autoQ = q === 'auto'; View.setTier(q === 'auto' ? 'high' : q); stk.style.setProperty('--d', pref('stick') + 'px'); View.setZoom(pref('zoom')); $('fps').hidden = !pref('fps'); for (const [k] of VOLS) Sound.setVolume(k, vols(k) / 100); }
   function openPrefs(from) {
-    openSheet(from || $('menuBtn'), 'Settings', `<div class="prefs">${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, false, 'side'); paused = true;
+    openSheet(from || $('menuBtn'), 'Settings', `<div class="prefs"><div class="vols">${VOLS.map(([k, n]) => `<label><b>${n}</b><input type="range" min="0" max="100" step="5" value="${Math.round(vols(k))}" data-vol="${k}" aria-label="${n} volume"><i>${Math.round(vols(k))}</i></label>`).join('')}</div>${PREFS.map(p => `<div role="radiogroup" aria-label="${p.n}"><b>${p.n}</b><div class="seg">${p.o.map(([v, n]) => `<button class="btn pale" type="button" role="radio" aria-checked="${v === pref(p.k)}" data-set="${p.k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')}</div>`, false, false, 'side'); paused = true;
     document.querySelector('#sheet .body').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; store.set(b.dataset.set, b.dataset.set === 'gfx' ? b.dataset.v : JSON.parse(b.dataset.v)); for (const x of b.parentElement.children) x.setAttribute('aria-checked', x === b); applyPrefs(); play('tap'); };
+    for (const s of document.querySelectorAll('#sheet [data-vol]')) {
+      const apply = () => { store.set('vol.' + s.dataset.vol, +s.value); s.nextElementSibling.textContent = s.value; Sound.setVolume(s.dataset.vol, s.value / 100); };
+      /* Read the finger in the slider's own space, so it follows along even when the game is drawn sideways. */
+      const drag = e => { const r = s.getBoundingClientRect(); s.value = Math.max(0, Math.min(1, (e.clientX - r.left - 7) / (r.width - 14))) * 100; apply(); };
+      s.oninput = apply; s.onchange = () => { audio(); if (s.dataset.vol !== 'music') play(s.dataset.vol === 'voice' ? 'gold' : 'tap'); };
+      s.onpointerdown = e => { e.preventDefault(); s.setPointerCapture(e.pointerId); drag(e); }; s.onpointermove = e => { if (s.hasPointerCapture(e.pointerId)) drag(e); }; s.onpointerup = () => s.onchange();
+    }
   }
   /* ---------- Keyboard and mouse ---------- */
   const keys = {}; let mouse = { x: 0, y: 0 }; app.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const b = app.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; } });
@@ -193,9 +201,9 @@
   }
   function events() {
     for (const e of G.ev) {
-      View.handle(e);
-      if (e.k === 'say') { const mine = e.team === me.team; say(e.txt, e.team === 2 ? '' : mine ? 'a' : 'e', false, e.a && G.byId.get(e.a)?.hero, e.b && G.byId.get(e.b)?.hero); play(e.team === 2 || mine ? 'horn' : 'bad'); } else if (e.k === 'kill') { const a = G.byId.get(e.a), b = G.byId.get(e.b); if (b === me) play('die'); else if (a === me) play('lvl'); if (!G.ev.some(x => x.k === 'say' && x.b === e.b)) say(a ? 'took down' : 'was taken by ' + (e.by === 'minion' ? 'minions' : e.by === 'turret' ? 'a turret' : 'the wild'), b.team === me.team ? 'e' : 'a', true, a ? a.hero : b.hero, a ? b.hero : null); }
-      else if (e.k === 'ping') { if (e.team === me.team) { pings.push({ x: e.x, y: e.y, until: G.t + 2 }); play('tap'); } } else if (e.k === 'tip') tip(e.txt); else if (e.k === 'sfx') play(e.n, e.x === undefined ? 1 : vol(e) * .7); else if (e.k === 'hit') play('hit', vol(e) * (e.id === me.id ? .9 : e.h ? .4 : .16)); else if (e.k === 'cast') play(e.i === 4 ? 'mend' : e.ult ? 'ult' : 'cast', vol(e) * (e.id === me.id ? 1 : .55)); else if (e.k === 'fx' && (e.n === 'boom' || e.n === 'slam')) play('boom', vol(e) * (e.r > 3 ? .9 : .5)); else if (e.k === 'num' && e.c === 'gold') play('gold'); else if (e.k === 'num' && e.c === 'heal' && e.id === me.id && e.s !== undefined) play('heal', .6); else if (e.k === 'lvl' && e.id === me.id) play('lvl', .8); else if (e.k === 'over') { G.input.atk = null; ending(); }
+      View.handle(e); CombatAudio.handle(e);
+      if (e.k === 'say') { const mine = e.team === me.team; say(e.txt, e.team === 2 ? '' : mine ? 'a' : 'e', false, e.a && G.byId.get(e.a)?.hero, e.b && G.byId.get(e.b)?.hero); if (!e.v || !Sound.volume('voice')) play(e.team === 2 || mine ? 'horn' : 'bad'); } else if (e.k === 'kill') { const a = G.byId.get(e.a), b = G.byId.get(e.b); if (b === me) play('defeated'); else if (a === me) play('takedown'); if (!G.ev.some(x => x.k === 'say' && x.b === e.b)) say(a ? 'took down' : 'was taken by ' + (e.by === 'minion' ? 'minions' : e.by === 'turret' ? 'a turret' : 'the wild'), b.team === me.team ? 'e' : 'a', true, a ? a.hero : b.hero, a ? b.hero : null); }
+      else if (e.k === 'ping') { if (e.team === me.team) { pings.push({ x: e.x, y: e.y, until: G.t + 2 }); play('tap'); } } else if (e.k === 'tip') tip(e.txt); else if (e.k === 'num' && e.c === 'gold') play('gold'); else if (e.k === 'num' && e.c === 'heal' && e.id === me.id && e.s !== undefined) play('heal', .6); else if (e.k === 'lvl' && e.id === me.id) play('lvl', .8); else if (e.k === 'over') { G.input.atk = null; ending(); }
     } G.ev.length = 0;
   }
 
@@ -206,7 +214,7 @@
     fpsN++; fpsT += raw; if (fpsT >= .5) { set($('fps'), `${Math.round(fpsN / fpsT)} fps, ${GFX.tier[0].toUpperCase() + GFX.tier.slice(1)}`); fpsN = fpsT = 0; }
     if (screen === 'lobby' || screen === 'versus') { if (screen === 'lobby') { const W = app.clientWidth, H = app.clientHeight, open = !$('sheet').hidden && $('sheet').classList.contains('side'), right = open ? $('sheet').offsetLeft : $('side').offsetLeft, left = W > H ? W * .18 : 0, box = { x: left, y: 48, width: Math.max(120, right - left), height: H - 88 }, key = [box.x, box.width, H].map(Math.round).join(); if (key !== stage) { stage = key; app.style.setProperty('--stx', box.x + 'px'); app.style.setProperty('--stw', box.width + 'px'); } Lobby.tick(dt); View.lobbyFrame(dt, useModel() && box, spin); } return; }
     if (!G) return; if (!paused) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { G.update(); acc -= STEP; } if (acc > STEP) acc = 0; events(); if (!G) return; }
-    if (held) guideNow(held.hot); View.frame(paused ? 0 : dt, Math.min(1, acc / STEP), peek || (me.dead ? (G.heroes.find(h => h.id === (me.lastBy && me.lastBy.id) && !h.dead && h.seen[me.team]) && me.resp > me.respM - 2.5 ? { x: me.x, y: me.y } : { x: me.x, y: me.y }) : null)); hudT += dt; if (hudT > .1) { hudT = 0; hud(); drawMap(); if (sheetTick) sheetTick(); }
+    if (held) guideNow(held.hot); CombatAudio.update(View.focus.x, View.focus.y); View.frame(paused ? 0 : dt, Math.min(1, acc / STEP), peek || (me.dead ? (G.heroes.find(h => h.id === (me.lastBy && me.lastBy.id) && !h.dead && h.seen[me.team]) && me.resp > me.respM - 2.5 ? { x: me.x, y: me.y } : { x: me.x, y: me.y }) : null)); hudT += dt; if (hudT > .1) { hudT = 0; hud(); drawMap(); if (sheetTick) sheetTick(); }
     if (autoQ && !paused && G.t > 3) { frames++; slow += dt; if (frames >= 90) { if (slow / frames > .027 && GFX.tier !== 'low') View.setTier(GFX.tier === 'high' ? 'medium' : 'low'); frames = slow = 0; } }
   }
   addEventListener('resize', () => View.resize()); new ResizeObserver(() => View.resize()).observe(app);

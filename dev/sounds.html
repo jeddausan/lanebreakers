@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lanebreakers soundboard</title>
+<style>
+body{margin:0;padding:16px;background:#0b0e1c;color:#e9e4d6;font:13px/1.4 system-ui,sans-serif}
+h1{font-size:16px;margin:0 0 8px}h2{font-size:13px;margin:24px 0 8px;color:#f3d79a}p{margin:0 0 8px;opacity:.7;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(216,181,110,.4);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer}
+button:active{transform:scale(.96)}
+</style></head><body>
+<h1>Soundboard</h1>
+<p>Every sound in the game. Tap to play; tap again for another variation. To use your own recording, put it in audio/custom/, list it in CUSTOM in tools/sound-design.js and run node tools/make-sounds.js.</p>
+<div id="board"></div>
+<script src="../audio/manifest.js"></script>
+<script src="../music.js"></script>
+<script src="../audio.js"></script>
+<script>
+'use strict';
+Sound.register({ base: '../audio/' });
+const M = SOUND_MANIFEST, board = document.getElementById('board');
+const group = (title, items) => {
+  const h = document.createElement('h2'), row = document.createElement('div'); h.textContent = title; row.className = 'row'; board.append(h, row);
+  for (const [name, go] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => { Sound.unlock(); Sound.preload([]).then(go); }; row.append(b); }
+};
+const event = (name, key) => [name, () => Sound.preload([key]).then(() => Sound.emit(key))];
+group('Music', [['Lobby', () => Sound.music('lobby')], ['Match', () => Sound.music('battle')], ['Stop', () => Sound.music(null)]]);
+group('Announcer', Object.entries(M.voice).map(([n, key]) => [M.events[key].text, () => Sound.preload([key]).then(() => { Sound.hush(); Sound.announce(n); })]));
+for (const [id, c] of Object.entries(M.champions)) group(id[0].toUpperCase() + id.slice(1), [
+  event('Attack', c.attack), event('Hit', c.hit), event('Passive', c.passive),
+  ...c.skills.flatMap(s => ['cast', 'projectile', 'impact'].filter(k => s[k]).map(k => event(`${s.name}: ${s.ultimate && k === 'cast' ? 'ultimate' : k}`, s[k]))),
+  event('Death', c.death), event('Respawn', c.respawn)]);
+group('Battle spells', Object.entries(M.spells).flatMap(([id, s]) => Object.entries(s).map(([k, key]) => event(`${id}: ${k}`, key))));
+group('World', Object.entries(M.common).map(([n, key]) => event(n, key)));
+group('Interface', Object.entries(M.ui).map(([n, key]) => event(n, key)));
+</script>
+</body></html>

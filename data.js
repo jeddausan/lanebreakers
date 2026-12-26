@@ -14,7 +14,7 @@ const HEROES = {
     base: { hp: 2850, hpG: 235, atk: 112, atkG: 7, arm: 26, armG: 4.6, mr: 18, mrG: 2.4, as: .82, asG: .012, ms: 6.3, rng: 2.6, reg: 9, mp: 480, mpG: 80 },
     build: ['ironboots', 'titan', 'bramble', 'stillwater', 'crest', 'dawn'],
     passive: { name: 'Living rock', icon: 'rock', txt: 'Every fifth hit taken from a hero hardens into a shield worth 7% of max HP.' },
-    onHurt(g, h, s) { if (s && s.kind === 'hero') { h.stk = (h.stk || 0) + 1; if (h.stk >= 5) { h.stk = 0; g.buff(h, 'shield', 4, h.mhp * .07, h); } } },
+    onHurt(g, h, s) { if (s && s.kind === 'hero') { h.stk = (h.stk || 0) + 1; if (h.stk >= 5) { h.stk = 0; g.buff(h, 'shield', 4, h.mhp * .07, h); g.passive(h); } } },
     skills: [
       { name: 'Fault line', icon: 'crack', type: 'dir', rng: 9, w: 2.6, cd: 9, cdL: .4, mp: 60, ai: 'engage', txt: l => `Splits the ground ahead for ${val(210, 55, l)} magic damage and stuns for 1 second.`,
         cast(g, h, a, l) { g.fx('crack', h, { a: Math.atan2(a.dy, a.dx), len: 9, w: 2.6 }); g.after(.22, () => g.line(h, h.x, h.y, a.dx, a.dy, 9, 2.6, t => { g.dmg(h, t, val(210, 55, l) + .6 * h.pow + .035 * h.mhp, 'mag', { skill: 1 }); g.cc(t, 'stun', 1, h); })); } },
@@ -30,7 +30,7 @@ const HEROES = {
     base: { hp: 2480, hpG: 175, atk: 108, atkG: 6, arm: 18, armG: 3.4, mr: 18, mrG: 2, as: .85, asG: .012, ms: 6.3, rng: 8, reg: 8, mp: 560, mpG: 110 },
     build: ['sageboots', 'bell', 'conduit', 'frosttome', 'stillwater', 'dawn'],
     passive: { name: 'Afterglow', icon: 'heart', txt: 'Casting any skill also heals the most wounded ally hero nearby.' },
-    onCast(g, h) { let b = null; for (const u of g.heroes) if (u.team === h.team && !u.dead && g.d(u, h) < 10 && (!b || u.hp / u.mhp < b.hp / b.mhp)) b = u; if (b) g.heal(h, b, 60 + 14 * h.lvl + .25 * h.pow); },
+    onCast(g, h) { let b = null; for (const u of g.heroes) if (u.team === h.team && !u.dead && g.d(u, h) < 10 && (!b || u.hp / u.mhp < b.hp / b.mhp)) b = u; if (b) { if (b.hp < b.mhp) g.passive(h); g.heal(h, b, 60 + 14 * h.lvl + .25 * h.pow); } },
     skills: [
       { name: 'Lantern bolt', icon: 'orb', type: 'dir', rng: 10, w: 1.6, cd: 6.5, cdL: .35, mp: 55, ai: 'dmg', txt: l => `A bolt that bursts on the first enemy for ${val(230, 50, l)} magic damage and slows by 40%.`,
         cast(g, h, a, l) { g.proj(h, { dx: a.dx, dy: a.dy, sp: 20, rng: 10, w: .9, look: 'orb', c: 0xffd45c, hit: (t, p) => { g.fx('nova', p, { r: 2.6, c: 0xffd45c }); g.area(p.x, p.y, 2.6, h.team, u => { g.dmg(h, u, val(230, 50, l) + .65 * h.pow, 'mag', { skill: 1 }); g.cc(u, 'slow', 1.6, h, .4); }); } }); } },
@@ -47,6 +47,7 @@ const HEROES = {
     build: ['ironboots', 'warpath', 'marrow', 'cleaver', 'titan', 'dawn'],
     passive: { name: 'Grudge', icon: 'fist', txt: 'Deals up to 28% more damage as her own HP drops.' },
     mod: (g, h, t, d) => d * (1 + .28 * (1 - h.hp / h.mhp)),
+    onAtk(g, h) { if (h.hp < h.mhp * .5) g.passive(h); },   // only the sound of the grudge; the damage is in mod
     skills: [
       { name: 'Wide cleave', icon: 'spin', type: 'self', rng: 4.2, r: 4.2, cd: 6, cdL: .3, mp: 45, ai: 'dmg', txt: l => `Spins her axe for ${val(210, 50, l)} physical damage and heals for each enemy hit.`,
         cast(g, h, a, l) { g.fx('spin', h, { r: 4.2, c: 0xff6a4d }); let n = 0; g.area(h.x, h.y, 4.2, h.team, t => { g.dmg(h, t, val(210, 50, l) + .75 * bonusAtk(h), 'phy', { skill: 1 }); n += t.kind === 'hero' ? 2 : 1; }); if (n) g.heal(h, h, Math.min(n, 5) * h.mhp * .012); } },
@@ -62,7 +63,7 @@ const HEROES = {
     base: { hp: 2620, hpG: 195, atk: 126, atkG: 9.5, arm: 21, armG: 3.9, mr: 16, mrG: 2, as: .88, asG: .015, ms: 6.5, rng: 3.4, reg: 9, mp: 430, mpG: 78 },
     build: ['ironboots', 'cleaver', 'warpath', 'lastword', 'oath', 'marrow'],
     passive: { name: 'Barbed', icon: 'drop', txt: 'Attacks and skills leave a bleed that hurts for 3 seconds.' },
-    bleed(g, h, t) { g.dot(t, h, 3, (16 + 3.2 * h.lvl + .1 * bonusAtk(h)), 'phy', 'bleed'); },
+    bleed(g, h, t) { g.passive(h); g.dot(t, h, 3, (16 + 3.2 * h.lvl + .1 * bonusAtk(h)), 'phy', 'bleed'); },
     onAtk(g, h, t) { this.bleed(g, h, t); }, onHit(g, h, t) { this.bleed(g, h, t); },
     skills: [
       { name: 'Harpoon', icon: 'hook', type: 'dir', rng: 11, w: 1.5, cd: 12, cdL: .6, mp: 60, ai: 'engage', txt: l => `Throws a harpoon. The first enemy hit takes ${val(200, 50, l)} physical damage and is dragged to you.`,
@@ -80,7 +81,7 @@ const HEROES = {
     build: ['swiftboots', 'cleaver', 'lastword', 'warpath', 'widow', 'dawn'],
     passive: { name: 'Exposed', icon: 'eye', txt: 'Skill hits expose a target. The next basic attack on them deals bonus damage and cuts cooldowns by 1 second.' },
     onHit(g, h, t) { g.buff(t, 'mark', 4, 1, h); },
-    onAtk(g, h, t) { const m = g.has(t, 'mark'); if (m && m.src === h) { m.t = 0; g.dmg(h, t, 80 + 14 * h.lvl + .45 * bonusAtk(h), 'phy', {}); for (let i = 0; i < 3; i++) h.cd[i] = Math.max(0, h.cd[i] - 1); } },
+    onAtk(g, h, t) { const m = g.has(t, 'mark'); if (m && m.src === h) { m.t = 0; g.passive(h); g.dmg(h, t, 80 + 14 * h.lvl + .45 * bonusAtk(h), 'phy', {}); for (let i = 0; i < 3; i++) h.cd[i] = Math.max(0, h.cd[i] - 1); } },
     skills: [
       { name: 'Cut through', icon: 'dash', type: 'dir', rng: 7, w: 2, cd: 8, cdL: .4, mp: 40, ai: 'engage', txt: l => `Dashes through enemies for ${val(200, 50, l)} physical damage. Hitting a hero halves the cooldown.`,
         cast(g, h, a, l) { let r = 0; g.dash(h, h.x + a.dx * 7, h.y + a.dy * 7, { sp: 32, w: 1.8, hit: t => { g.dmg(h, t, val(200, 50, l) + .8 * bonusAtk(h), 'phy', { skill: 1 }); if (t.kind === 'hero' && !r) { r = 1; h.cd[0] *= .5; } } }); } },
@@ -96,7 +97,7 @@ const HEROES = {
     base: { hp: 2440, hpG: 178, atk: 126, atkG: 10, arm: 18, armG: 3.5, mr: 15, mrG: 1.8, as: 1, asG: .018, ms: 6.8, rng: 2.8, reg: 9, mp: 420, mpG: 80 },
     build: ['swiftboots', 'warpath', 'cleaver', 'lastword', 'marrow', 'dawn'],
     passive: { name: 'Tailwind', icon: 'wind', txt: 'Casting a skill grants 30% attack speed and 10% move speed for 3 seconds.' },
-    onCast(g, h) { g.buff(h, 'as', 3, .3, h); g.buff(h, 'ms', 3, .1, h); },
+    onCast(g, h) { g.buff(h, 'as', 3, .3, h); g.buff(h, 'ms', 3, .1, h); g.passive(h); },
     skills: [
       { name: 'Gust blade', icon: 'arc', type: 'dir', rng: 7.5, w: 2, cd: 6.5, cdL: .35, mp: 45, ai: 'dmg', txt: l => `A blade of wind that flies out and returns, dealing ${val(150, 38, l)} physical damage each way.`,
         cast(g, h, a, l) { g.proj(h, { dx: a.dx, dy: a.dy, sp: 20, rng: 7.5, w: 1.2, look: 'gust', c: 0xa8f5cf, pierce: 1, back: 1, hit: t => g.dmg(h, t, val(150, 38, l) + .5 * bonusAtk(h), 'phy', { skill: 1 }) }); } },
@@ -112,7 +113,7 @@ const HEROES = {
     base: { hp: 2350, hpG: 165, atk: 108, atkG: 5, arm: 16, armG: 3.2, mr: 16, mrG: 1.8, as: .84, asG: .01, ms: 6.3, rng: 8, reg: 7, mp: 560, mpG: 115 },
     build: ['sageboots', 'conduit', 'comet', 'prism', 'everburn', 'leechroot'],
     passive: { name: 'Smoulder', icon: 'flame', txt: 'Skill hits burn for 3.6% of the target\'s max HP over 3 seconds.' },
-    onHit(g, h, t) { g.dot(t, h, 3, Math.min(t.mhp * .012, t.kind === 'hero' ? 1e9 : 90), 'mag', 'burn'); },
+    onHit(g, h, t) { g.passive(h); g.dot(t, h, 3, Math.min(t.mhp * .012, t.kind === 'hero' ? 1e9 : 90), 'mag', 'burn'); },
     skills: [
       { name: 'Cinder orb', icon: 'flame', type: 'dir', rng: 11, w: 1.6, cd: 5.2, cdL: .22, mp: 55, ai: 'dmg', txt: l => `A fireball that explodes on the first enemy for ${val(260, 58, l)} magic damage.`,
         cast(g, h, a, l) { g.proj(h, { dx: a.dx, dy: a.dy, sp: 21, rng: 11, w: .9, look: 'fire', c: 0xff8a2b, hit: (t, p) => { g.fx('boom', p, { r: 2.6, c: 0xff8a2b }); g.area(p.x, p.y, 2.6, h.team, u => g.dmg(h, u, val(260, 58, l) + .72 * h.pow, 'mag', { skill: 1 })); } }); } },
@@ -128,7 +129,7 @@ const HEROES = {
     base: { hp: 2400, hpG: 168, atk: 108, atkG: 5, arm: 17, armG: 3.3, mr: 17, mrG: 1.9, as: .84, asG: .01, ms: 6.3, rng: 7.8, reg: 7, mp: 560, mpG: 115 },
     build: ['sageboots', 'conduit', 'frosttome', 'comet', 'prism', 'stillwater'],
     passive: { name: 'Rimebound', icon: 'snow', txt: 'Deals 14% more damage to slowed, rooted or stunned enemies.' },
-    mod: (g, h, t, d) => t.slow || t.root || t.stun ? d * 1.14 : d,
+    mod: (g, h, t, d) => { if (!(t.slow || t.root || t.stun)) return d; g.passive(h); return d * 1.14; },
     skills: [
       { name: 'Ice lance', icon: 'lance', type: 'dir', rng: 12, w: 1.5, cd: 5.2, cdL: .22, mp: 50, ai: 'dmg', txt: l => `A piercing lance that deals ${val(260, 58, l)} magic damage and slows by 30%.`,
         cast(g, h, a, l) { g.proj(h, { dx: a.dx, dy: a.dy, sp: 25, rng: 12, w: .85, look: 'lance', c: 0xbfe9ff, pierce: 1, hit: t => { g.dmg(h, t, val(260, 58, l) + .74 * h.pow, 'mag', { skill: 1 }); g.cc(t, 'slow', 1.5, h, .3); } }); } },
@@ -144,7 +145,7 @@ const HEROES = {
     base: { hp: 2360, hpG: 165, atk: 128, atkG: 11, arm: 18, armG: 3.2, mr: 15, mrG: 1.7, as: 1, asG: .022, ms: 6.3, rng: 8.6, reg: 7, mp: 420, mpG: 80 },
     build: ['swiftboots', 'repeater', 'widow', 'marrow', 'giant', 'cleaver'],
     passive: { name: 'Fourth round', icon: 'bullet', txt: 'Every fourth basic attack deals 65% more damage and splashes around the target.' },
-    onAtk(g, h, t) { h.stk = (h.stk || 0) + 1; if (h.stk >= 4) { h.stk = 0; g.fx('boom', t, { r: 2.2, c: 0xffc46b }); g.area(t.x, t.y, 2.6, h.team, u => g.dmg(h, u, h.atk * .65, 'phy', {})); } },
+    onAtk(g, h, t) { h.stk = (h.stk || 0) + 1; if (h.stk >= 4) { h.stk = 0; g.passive(h); g.fx('boom', t, { r: 2.2, c: 0xffc46b }); g.area(t.x, t.y, 2.6, h.team, u => g.dmg(h, u, h.atk * .65, 'phy', {})); } },
     skills: [
       { name: 'Slug shot', icon: 'bullet', type: 'dir', rng: 12, w: 1.4, cd: 7, cdL: .35, mp: 50, ai: 'dmg', txt: l => `A heavy round that passes through enemies for ${val(200, 45, l)} physical damage and slows by 30%.`,
         cast(g, h, a, l) { g.proj(h, { dx: a.dx, dy: a.dy, sp: 32, rng: 12, w: .8, look: 'slug', c: 0xffd08a, pierce: 1, hit: t => { g.dmg(h, t, val(200, 45, l) + .75 * bonusAtk(h), 'phy', { skill: 1 }); g.cc(t, 'slow', 1.2, h, .3); } }); } },
@@ -160,7 +161,7 @@ const HEROES = {
     base: { hp: 2330, hpG: 162, atk: 126, atkG: 10.8, arm: 18, armG: 3.1, mr: 15, mrG: 1.7, as: 1.01, asG: .023, ms: 6.3, rng: 9.3, reg: 7, mp: 420, mpG: 82 },
     build: ['swiftboots', 'giant', 'repeater', 'widow', 'marrow', 'cleaver'],
     passive: { name: 'Steady aim', icon: 'target', txt: 'Each attack on the same target grants 4% attack speed, up to 32%.' },
-    onAtk(g, h, t) { if (h.stT !== t.id) { h.stT = t.id; h.stk = 0; } h.stk = Math.min(8, (h.stk || 0) + 1); g.buff(h, 'aim8', 3, h.stk * .04, h); },
+    onAtk(g, h, t) { if (h.stT !== t.id) { h.stT = t.id; h.stk = 0; } if (h.stk === 7) g.passive(h); h.stk = Math.min(8, (h.stk || 0) + 1); g.buff(h, 'aim8', 3, h.stk * .04, h); },
     skills: [
       { name: 'Split arrows', icon: 'fan', type: 'self', rng: 9, cd: 13, cdL: .6, mp: 60, ai: 'buff', txt: l => `For 5 seconds basic attacks also hit two more enemies for ${val(45, 6, l)}% damage, with 20% attack speed.`,
         cast(g, h, a, l) { g.buff(h, 'split', 5, val(45, 6, l) / 100, h); g.buff(h, 'as', 5, .2, h); g.buff(h, 'glow', 5, 0xcdea5a, h); } },
@@ -177,7 +178,7 @@ const HEROES = {
     build: ['swiftboots', 'warpath', 'repeater', 'cleaver', 'lastword', 'dawn'],
     passive: { name: 'Dust Trail', icon: 'target', txt: 'Enemy heroes you damage leave glowing footprints for 4 seconds, seen through fog, bushes and invisibility. Deals 15% more damage to jungle monsters and epic objectives.' },
     mod: (g, h, t, a) => t.kind === 'monster' ? a * 1.15 : a,
-    onDmg(g, h, t) { if (t.kind === 'hero') { g.track(t, h.team, 4); t.print = t.print || [0, 0]; t.print[h.team] = g.t + 4; } },
+    onDmg(g, h, t) { if (t.kind === 'hero') { if (!(t.print && t.print[h.team] > g.t)) g.passive(h); g.track(t, h.team, 4); t.print = t.print || [0, 0]; t.print[h.team] = g.t + 4; } },
     skills: [
       { name: 'Survey Line', icon: 'arrow', type: 'dir', rng: 9, w: 1, cd: 8, cdL: .4, mp: 55, ai: 'dmg', txt: l => `Lays a chalk tripwire for 3.5 seconds. Each enemy that crosses it takes ${val(175, 45, l)} magic damage, loses 18% magic resist for 3 seconds and is pinged on the map.`,
         cast(g, h, a, l) { const x = h.x, y = h.y, dx = a.dx, dy = a.dy, len = 9, hit = new Set(); g.zone(h, { x: x + dx * len / 2, y: y + dy * len / 2, x0: x, y0: y, x1: x + dx * len, y1: y + dy * len, r: len / 2, dur: 3.5, tick: .1, look: 'wire', c: 0xfff1c0, on: () => { for (const t of g.units) if (!hit.has(t.id) && g.foe(t, h.team) && segDist(t.x, t.y, x, y, dx, dy, len) < t.r + .3) { hit.add(t.id); g.dmg(h, t, val(175, 45, l) + .4 * bonusAtk(h), 'mag', { skill: 1 }); g.buff(t, 'mrshred', 3, .18, h); if (t.kind === 'hero') g.ev.push({ k: 'ping', x: t.x, y: t.y, team: h.team }); } } }); } },

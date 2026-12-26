@@ -106,3 +106,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #keys button[aria-pressed="true"]{color:#ffd75e}
 #app.typing #sheet.side{bottom:calc(var(--kbh,176px) + 8px)}
 @keyframes keys-up{from{transform:translateY(24px);opacity:0}}
+
+/* Volume sliders in Settings: one short row each. */
+#sheet .prefs>.vols{display:block}
+.vols label{display:grid;grid-template-columns:48px minmax(0,1fr) 24px;gap:8px;align-items:center;height:32px}
+.vols i{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;opacity:.7}
+.vols input{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;margin:0;touch-action:none;cursor:pointer}
+.vols input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(216,181,110,.4)}
+.vols input::-moz-range-track{height:4px;border-radius:4px;background:rgba(216,181,110,.4)}
+.vols input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#f3d79a;border:2px solid #241a0c}
+.vols input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#f3d79a;border:2px solid #241a0c}

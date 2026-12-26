@@ -31,7 +31,9 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `fxkit.js`  what the effects are made of: shaped particles, shockwaves, light pillars, crystals, rubble, blade sweeps, lightning, shot trails, status auras. Low graphics thins it out. Don't dispose per-effect materials (the shader would rebuild).
 - `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
-- `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
+- `audio.js`  the audio manager: master/music/SFX/voice/UI buses, a pool of 24 positional voices, limits per sound and group, variation, the announcer queue. It names no champion. `Sound.unlock()` must come from a tap or key.
+- `combat-audio.js` turns match events into manifest sounds; hidden enemies are silent. `music.js` is the two synthesised tunes.
+- `audio/`    MP3s and `manifest.js` (hero, ability and event to files), both generated: edit `tools/sound-design.js`, then `node tools/make-sounds.js` (`tools/make-voice.js` for announcer lines). Recordings go in `audio/custom/` via `CUSTOM` or `MUSIC`, credited in `audio/CREDITS.md`. `dev/sounds.html` plays everything. Test: `node test/audiotest.js`.
 - `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
 - `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Cinzel is for titles only, smallest text 9px (Jed asked for everything smaller).
 - `config.js`, `account.js` Google sign-in (Supabase), unique player names and cloud saves; off while `config.js` is empty. `vendor/supabase.js` is the official library (MIT), loaded only when configured. Tables and access rules are in `supabase/migrations/`, setup steps in `docs/ACCOUNTS_SETUP.md`. Tests: `node test/accounttest.js`, `sh test/dbtest.sh`.
@@ -49,7 +51,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
   turrets with aggro, 12 jungle camps, Tidewyrm (2:00) and Colossus (5:30), bushes, fog, recall, kill streaks, team orders to bots, end screen.
 - Last balance runs: matches average 10 to 12 minutes, hero win rates between about 35% and 65% over 20-match samples.
-- Settings: music and effects volume, joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
+- Settings: master, music, SFX, voice and UI volume, joystick size, camera distance, graphics (Auto, High, Medium, Low), frame rate readout (saved on the device).
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
 - There is no game server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.
@@ -73,4 +75,4 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
    For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
 3. A real backend (for example Supabase) for accounts, real friends and chat, and online matches.
-4. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp`, `art/<id>-face.webp` and `art/<id>-skin.webp`.
+4. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js, art in art.js and sounds in `tools/sound-design.js`. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp`, `art/<id>-face.webp` and `art/<id>-skin.webp`.

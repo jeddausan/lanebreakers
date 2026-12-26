@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 let pw; try { pw = require('playwright'); } catch { pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'); }
 const root = path.join(__dirname, '..'), shots = process.argv[2];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(e ? '' : d); }); });
 (async () => {
   await new Promise(ok => server.listen(0, ok)); const url = `http://localhost:${server.address().port}/`;
@@ -68,7 +68,10 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
 
     await openSettings(); const t0 = await page.evaluate(() => LB.G.t); await page.waitForTimeout(600);
     assert.strictEqual(await page.evaluate(() => LB.G.t), t0, 'paused while the sheet is open');
-    await choose('stick', 136); await choose('zoom', 1.18); await choose('fps', true); await shot('settings-landscape');
+    await choose('stick', 136); await choose('zoom', 1.18); await choose('fps', true);
+    assert.deepStrictEqual(await page.$$eval('#sheet [data-vol]', a => a.map(x => x.dataset.vol)), ['master', 'music', 'sfx', 'voice', 'ui']);
+    await page.locator('#sheet [data-vol="sfx"]').fill('40'); assert.strictEqual(await page.evaluate(() => Sound.volume('sfx')), .4, 'the SFX slider sets the volume');
+    await shot('settings-landscape');
     assert.strictEqual(await page.getAttribute('[data-set="stick"][data-v="136"]', 'aria-checked'), 'true');
     for (const b of await page.locator('[data-set]').all()) assert((await b.boundingBox()).height >= 36, 'choices are tall enough to tap');
     await shut(); await page.waitForTimeout(1500);
