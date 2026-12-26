@@ -38,6 +38,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `scene.js`  the painted backdrop of the home screen. `art/lobby.webp`, if added, replaces it.
 - `lobby.js`  the home screen and its panels. `lobby.css` styles them.
 - `hud.js`, `hud.css` the match HUD from Jed's target picture: score plates with turret counts, tools beside the minimap, gold, shop and scoreboard top right, joystick trim, and the VICTORY / DEFEAT finale after a core falls (the blast itself is `coreFall` in view.js). `hud.css` loads after `theme.css`.
+- `typing.js` the game's own keyboard, used only while `wide.js` draws the game sideways (the phone's keyboard cannot be turned). New text fields need an `id`; move to one with `Typing.focus`. Test: `node test/typingtest.js`.
 - `ui.js`     launch screen, match start and end, touch pad, keyboard, shop, scoreboard, settings, main loop. `window.LB` is a debug handle.
 
 ## Design skills

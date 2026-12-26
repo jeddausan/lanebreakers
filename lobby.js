@@ -136,7 +136,7 @@ const Lobby = (() => {
   }
   function watch(id) { const f = Meta.friends().find(f => f.id === id); if (f) { A.closeAll(); A.watch(f); } }
   function chatPanel(from) {
-    const send = () => { if (Meta.say($('chatIn').value)) { redraw(); b.scrollTop = 1e6; render(); $('chatIn').focus(); } };
+    const send = () => { if (Meta.say($('chatIn').value)) { redraw(); b.scrollTop = 1e6; render(); Typing.focus($('chatIn')); } };
     const redraw = panel(from, 'World chat', () => `<p class="note">Practice chat. Only computer players are here, and nothing you type leaves this device.</p>${Meta.state.chat.map(m => `<p class="msg"><b>${A.esc(m.who)}</b> ${m.bot ? botTag : ''} ${A.esc(m.text)}</p>`).join('')}<div class="field"><input id="chatIn" maxlength="80" placeholder="Say something" aria-label="Message">${btn('send', '', 'Send', 'go')}</div>`, { send });
     const b = body(); b.scrollTop = 1e6; b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatIn') { e.preventDefault(); send(); } });
   }

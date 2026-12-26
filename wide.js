@@ -10,6 +10,8 @@
     frame.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : 'none';
     /* The frame cannot see the notch, so hand it the safe areas, turned along with the picture. */
     const s = getComputedStyle(safe), t = s.paddingTop, r = s.paddingRight, b = s.paddingBottom, l = s.paddingLeft, root = frame.contentDocument?.documentElement;
+    /* Tells typing.js that the phone's own keyboard would come up across the picture. */
+    root?.toggleAttribute('data-turned', turned);
     /* Tall phones have rounded corners that the insets do not fully cover, so keep a little room at least. */
     const rounded = Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height) >= 2, least = rounded ? [4, 20, 4, 20] : [0, 0, 0, 0];
     if (root) (turned ? [r, b, l, t] : [t, r, b, l]).forEach((v, i) => root.style.setProperty(['--st', '--sr', '--sb', '--sl'][i], Math.max(least[i], parseFloat(v) || 0) + 'px'));

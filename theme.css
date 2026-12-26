@@ -94,3 +94,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #top .acts button::before,#friends header button::before{inset:-6px -4px}
 
 @media (max-height:339px){#rail{top:calc(44px + var(--st));padding:2px 4px}#rail button{height:38px}}
+
+/* The game's own keyboard, for a phone held sideways while its screen stays upright (typing.js). */
+#keys{position:absolute;left:0;right:0;bottom:0;z-index:15;display:grid;gap:8px;padding:8px calc(8px + var(--sr,0px)) calc(8px + var(--sb,0px)) calc(8px + var(--sl,0px));background:rgba(9,11,22,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(255,215,94,.35);touch-action:none;user-select:none;-webkit-user-select:none;animation:keys-up .22s ease-out}
+#keys[hidden]{display:none}
+#keys div{display:flex;justify-content:center;gap:8px}
+#keys button{flex:1;min-width:0;max-width:64px;height:32px;min-height:0;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:600 13px Figtree,system-ui,sans-serif;touch-action:none;transition:transform .2s ease-out,background .2s ease-out}
+#keys button.w{max-width:88px}#keys button.space{flex:4;max-width:320px}
+#keys button.go{background:#e6b64c;color:#1a1204;border-color:transparent}
+#keys button.down,#keys button:active{transform:scale(.96);background:rgba(255,215,94,.4)}
+#keys button[aria-pressed="true"]{color:#ffd75e}
+#app.typing #sheet.side{bottom:calc(var(--kbh,176px) + 8px)}
+@keyframes keys-up{from{transform:translateY(24px);opacity:0}}
