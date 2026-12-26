@@ -93,15 +93,22 @@ const Account = (() => {
     return db.auth.getSession().then(r => enter(r.data.session));
   }
 
-  /* In the browser: fetch the library only when a project is configured. */
-  function start(o) {
-    const C = globalThis.ONLINE || {}; if (!C.url || !C.key) return;
+  /* Until Google is switched on in the project, the button would strand the player on an error page. */
+  async function offered(C, get) {
+    if (!C.url || !C.key) return false;
+    try { const s = await (await get(C.url + '/auth/v1/settings', { headers: { apikey: C.key } })).json(); return !(s.external && s.external.google === false); }
+    catch { return true; }   // offline: a player who is signed in still has an account to show
+  }
+
+  /* In the browser: fetch the library only when there are accounts to offer. */
+  async function start(o) {
+    const C = globalThis.ONLINE || {}; if (!await offered(C, (u, i) => fetch(u, i))) return;
     const why = new URLSearchParams(location.search).get('error_description');
     const run = () => attach({ ...o, error: why ? 'Google sign-in did not finish.' : '', client: globalThis.supabase.createClient(C.url, C.key, { auth: { flowType: 'pkce' } }) });
     const tag = document.createElement('script'); tag.src = 'vendor/supabase.js'; tag.onload = run; document.head.append(tag);
     addEventListener('online', retry); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   }
 
-  return { start, attach, claim, signIn, signOut, changed, flush, retry, get info() { return { state, name, error }; } };
+  return { start, offered, attach, claim, signIn, signOut, changed, flush, retry, get info() { return { state, name, error }; } };
 })();
 globalThis.Account = Account;

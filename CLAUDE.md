@@ -52,7 +52,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Tested in desktop Chrome at phone sizes in landscape. NOT yet tested on a real phone.
 - Home screen (from Jed's reference): profile, coins and gems, daily chest, mail, skin shop (four tint series; a skin repaints the 3D model, not the painting), events, battle pass, daily quests, login rewards, champions, loadout, inventory, guild, friends, world chat, watching a friend's match.
 - There is no game server. Friends, guild mates and chat are computer players and are labelled Bot; keep that label while they are bots. Coins and gems are earned by playing only: no real-money purchases.
-- Progress is kept in the browser (`localStorage`). Accounts are built but not switched on (no database yet).
+- Progress is kept in the browser (`localStorage`). Accounts: the database is live (Supabase project `lanebreakers`); the sign-in button appears once Jed switches on Google there.
 - Not built: online multiplayer. Before it, match rewards must be decided by a server, not the page.
 
 ## Interface rules (from Jed)

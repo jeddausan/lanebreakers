@@ -99,6 +99,13 @@ const earn = n => { Meta.state.coins += n; Meta.rename(Meta.state.name); };
   assert.strictEqual(Account.info.state, 'retry'); assert(Meta.state.coins > 0);
   srv.down = false; await Account.retry(); assert.strictEqual(Account.info.state, 'in'); assert.strictEqual(Meta.state.coins, 2500);
 
+  /* The button stays hidden until the project is filled in and Google is on. */
+  const settings = google => async () => ({ json: async () => ({ external: { google } }) }), C = { url: 'https://example.test', key: 'k' };
+  assert.strictEqual(await Account.offered({ url: '', key: '' }, settings(true)), false);
+  assert.strictEqual(await Account.offered(C, settings(false)), false);
+  assert.strictEqual(await Account.offered(C, settings(true)), true);
+  assert.strictEqual(await Account.offered(C, async () => { throw new Error('offline'); }), true);
+
   let went = ''; await Account.signIn('https://example.test/game/', u => { went = u; });
   assert(went.endsWith('to=https://example.test/game/'));
   console.log('account tests passed');

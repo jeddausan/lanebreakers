@@ -13,6 +13,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
     await page.route('**/fonts.g*/**', r => r.abort());
+    await page.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "globalThis.ONLINE={url:'',key:''};" }));   // no outside services in this test
     /* The launch screen waits for a tap. */
     const enter = async p => { await p.waitForSelector('#load.ready', { timeout: 60000 }); await p.click('#enter'); };
     const start = async () => { await enter(page); await page.evaluate(() => { LB.skipCoach(); LB.begin(); }); await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 }); };
@@ -115,6 +116,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     phone.on('pageerror', e => errors.push(e.message));
     await phone.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
     await phone.route('**/fonts.g*/**', r => r.abort());
+    await phone.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "globalThis.ONLINE={url:'',key:''};" }));   // no outside services in this test
     await phone.goto(url); await phone.waitForSelector('iframe');
     assert.strictEqual(await phone.locator('#app').count(), 0, 'the game loads once, inside the frame');
     const game = phone.frames().find(f => f !== phone.mainFrame());
@@ -155,6 +157,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     const tablet = await browser.newPage({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
     await tablet.route('**/cdnjs.cloudflare.com/**', r => process.env.THREE_JS ? r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }) : r.continue());
     await tablet.route('**/fonts.g*/**', r => r.abort());
+    await tablet.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "globalThis.ONLINE={url:'',key:''};" }));   // no outside services in this test
     await tablet.goto(url); await tablet.waitForTimeout(1000);
     assert.strictEqual(await tablet.locator('#app').count(), 1, 'a tablet is not turned');
     assert(!tablet.url().includes('wide.html'), 'a tablet stays on the game page');
