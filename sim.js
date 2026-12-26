@@ -166,7 +166,7 @@ class Game {
     else if (type === 'mag') { const s = u.kind !== 'hero' && this.has(u, 'mrshred'); const r = Math.max(0, u.mr * (s ? 1 - s.v : 1) * (1 - ((src && src.mpen) || 0)) - ((src && src.mpenF) || 0)); a *= 110 / (110 + r); }
     if (u.boss && hero && !o.smite) a *= .9;
     const full = a; if (u.shield > 0) { for (const f of u.buffs) if (f.k === 'shield' && f.v > 0) { const s = Math.min(f.v, a); f.v -= s; a -= s; if (a <= 0) break; } this.agg(u); }
-    u.hp -= a; u.hurtT = this.t; const by = this.tag; if (by && src && src.id === by.id && !o.dot && !o.basic) this.ev.push({ k: 'impact', id: by.id, i: by.i, x: u.x, y: u.y }); if (u.recall && !o.dot) u.recall = 0; if (src) { u.lastBy = src; if (hero) { u.by[src.id] = this.t; src.fightT = this.t; } }
+    u.hp -= a; u.hurtT = this.t; const by = this.tag; if (by && src && src.id === by.id && !o.dot && !o.basic) this.ev.push({ k: 'impact', id: by.id, i: by.i, to: u.id, x: u.x, y: u.y }); if (u.recall && !o.dot) u.recall = 0; if (src) { u.lastBy = src; if (hero) { u.by[src.id] = this.t; src.fightT = this.t; } }
     if (hero) { if (th) { src.dd += full; u.dt += full; } if (o.basic && src.ls) this.heal(null, src, full * src.ls * (u.kind === 'minion' ? .7 : 1)); if (o.skill && src.sv) this.heal(null, src, full * src.sv * (th ? 1 : .4)); }
     if (th && src && src.kind !== 'hero') u.dt += full;
     if (full >= 1 && (hero || th)) this.ev.push({ k: 'num', x: u.x, y: u.y, a: Math.round(full), c: o.crit ? 'crit' : type, id: u.id, s: src && src.id, dot: o.dot });

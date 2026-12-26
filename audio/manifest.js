@@ -118,7 +118,8 @@ globalThis.SOUND_MANIFEST = {
     "defeat": "voice.defeat"
   },
   "music": {
-
+    "lobby": "custom/lobby-good-day-to-die.mp3",
+    "battle": "custom/battle-six-coffin-nails.mp3"
   },
   "events": {
     "gorrun.attack": {"kind":"attack","files":["champions/gorrun/attack-1.mp3","champions/gorrun/attack-2.mp3","champions/gorrun/attack-3.mp3"]},

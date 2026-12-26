@@ -28,7 +28,8 @@ const VFX = (() => {
     spark(x + fx * .8, y + fy * .8, 2, n, ult ? 3.6 : 2.2, .18); light(x, y, n, ult ? 5 : 2.6, ult ? .7 : .35);
     E(x, y, .3, { n: ult ? 26 : 10, c: n, c2: m, shape: 'star', mode: 'ring', radius: ult ? 2.2 : 1.1, speed: .6, up: 3, grav: 1, size: .7, life: .7 });
     if (ult) {
-      F.pillar(x, y, n, 1.3, 1); F.flash(n, .2); shake(.3, x, y);
+      decal('disc', 0x120c22, x, y, 10, 10, 0, .9, { dark: 1, from: .5, op: .4 }); F.burst(x, y, 1.6, n, 5, .18);
+      F.pillar(x, y, n, 1.3, 1); F.flash(n, .14); shake(.3, x, y);
       E(x, y, 1.4, { n: 60, c: m, c2: n, shape: 'spark', mode: 'implode', radius: 6, life: .4, size: 1.3, grav: 0, drag: 0 });
       decal('rays', m, x, y, 12, 12, 0, .8, { spin: .9, from: .3, op: .7 });
       F.later(.34, () => { decal('shock', m, x, y, 13, 13, 0, .6, { from: .1 }); F.dome(x, y, 5, n, .55); });
@@ -67,6 +68,28 @@ const VFX = (() => {
       case 'strike': { const [X, Y] = ahead(2); F.lightning(X, Y, 14, X, Y, .2, m, .32, .26); F.lightning(X + 1, Y, 12, X, Y, .2, n, .24, .12); spark(X, Y, 1, n, 3.4, .22); decal('shock', n, X, Y, 4.4, 4.4, 0, .4, { from: .1 }); E(X, Y, .4, { n: 22, c: m, c2: n, shape: 'spark', speed: 11, up: 5, grav: -14, size: 1, life: .45 }); shake(.2, x, y); break; }
     }
   }
+  /* What a skill does to the body it lands on: one contact frame for everyone, then the hero's own matter. */
+  function hit(K, by, i, x, y, a, onHero) {
+    const s = HERO[by.hero] && HERO[by.hero][i], spell = i === 3 && SPELL[by.spell], set = spell || s; if (!set) return;
+    const F = FXKit, E = F.emit, n = num(set[0]), m = num(set[1]), ult = i === 2, k = (ult ? 1.5 : 1) * (onHero ? 1 : .7), fx = Math.cos(a), fy = Math.sin(a);
+    F.burst(x, y, 1.4, n, 2.1 * k);
+    const spray = (c, c2, count, shape, o) => E(x, y, 1.3, { n: Math.round(count * k), c, c2, shape, mode: 'cone', dir: a, arc: 2.2, speed: 11, drag: 2.6, up: 3.5, grav: -13, size: .9, life: .42, ...o });
+    if (ult) { F.wave(x, y, 3.6, n, .42); K.light(x, y, n, 4, .3); if (onHero) K.shake(.22, x, y); }
+    switch (spell ? 'spell' : by.hero) {
+      case 'gorrun': F.rocks(x, y, ult ? 10 : 6, 4.5, 0x8c7a63, .2); E(x, y, .3, { dust: 1, shape: 'smoke', n: 8, c: 0xb9a282, mode: 'ring', radius: .4, speed: 6, drag: 3, size: 1.8, grow: 1.7, life: .55, alpha: .65 }); spray(m, n, 8, 'spark'); K.decal('fissure', m, x, y, 3 * k, 3 * k, a, .9, { hold: 1 }); break;
+      case 'liora': E(x, y, .3, { n: Math.round(14 * k), c: n, c2: m, shape: 'star', mode: 'disc', radius: .7, speed: .6, up: 7, grav: -3, size: 1, life: .7 }); F.pillar(x, y, n, .45 * k, .34, 5); break;
+      case 'drexa': F.slash(x, y, 1.4, a + .7, 1.9 * k, n, .28, { arc: 2.4, tilt: .9 }); F.slash(x, y, 1.4, a - .7, 1.9 * k, n, .28, { arc: 2.4, tilt: -.9, reverse: 1 }); spray(0xffd9a0, n, 20, 'spark'); spray(0xb01c10, 0x400000, 9, 'shard', { speed: 6, size: .5, life: .5 }); break;
+      case 'tavrik': spray(m, n, 18, 'glow', { arc: 3, speed: 8, up: 6, grav: -20, size: .55, life: .55 }); F.wave(x, y, 2.2 * k, n, .34); spray(0xe8ffff, n, 6, 'ring', { speed: 3, size: .8 }); break;
+      case 'sable': F.slash(x, y, 1.5, a + 2.2, 1.7 * k, n, .3, { arc: 3.2, tilt: .8 }); E(x, y, 1.2, { dust: 1, shape: 'smoke', n: 8, c: 0x241640, speed: 2.4, up: 1.4, size: 2, grow: 1.6, life: .6, alpha: .75 }); E(x, y, 1.3, { n: Math.round(14 * k), c: m, c2: n, shape: 'spark', mode: 'implode', radius: 2.4, life: .22, size: 1.1, grav: 0, drag: 0 }); break;
+      case 'kiri': F.slash(x, y, 1.6, a + .9, 1.5 * k, n, .22, { arc: 2.6, width: .26, tilt: .8 }); F.later(.06, () => F.slash(x, y, 1.2, a - 1.4, 1.5 * k, m, .22, { arc: 2.6, width: .26, tilt: -.8, reverse: 1 })); spray(m, n, 14, 'leaf', { grav: -5, size: .6, life: .55 }); break;
+      case 'ignara': E(x, y, 1, { n: Math.round(24 * k), c: m, c2: n, shape: 'ember', mode: 'disc', radius: .5, speed: 3, up: 6, grav: 2, size: .9, life: .6 }); E(x, y, 1.4, { dust: 1, shape: 'smoke', n: 5, c: 0x2c1c18, speed: 1.2, up: 2.6, grav: 1, size: 1.6, grow: 2, life: .9, alpha: .6 }); K.decal('scorch', 0x200c04, x, y, 2.6 * k, 2.6 * k, a, 1.4, { grow: 0, dark: 1, op: .55 }); break;
+      case 'nivara': spray(m, n, 14, 'shard', { arc: 4, speed: 8, grav: -18, size: .8, life: .55 }); E(x, y, .5, { dust: 1, shape: 'smoke', n: 5, c: 0xd8f2ff, mode: 'disc', radius: .6, speed: 1.4, up: .4, grav: -1, size: 2, grow: 1.6, life: .9, alpha: .5 }); K.decal('frost', n, x, y, 3 * k, 3 * k, a, 1, { hold: 1 }); if (ult) F.crystals(x, y, 1, 0xcdeeff, 6, .8, { glow: .7, h: .9 }); break;
+      case 'rafe': spray(n, m, 18, 'spark', { arc: 1.4, speed: 17, size: 1.1, life: .3 }); E(x + fx * .4, y + fy * .4, 1.3, { dust: 1, shape: 'smoke', n: 4, c: 0xb8a890, speed: 2, up: 1.4, size: 1.3, grow: 1.9, life: .5, alpha: .55 }); break;
+      case 'wrenna': spray(n, 0x3a6a10, 16, 'leaf', { grav: -8, size: .7, life: .55 }); spray(m, n, 8, 'spark', { speed: 13, life: .26 }); break;
+      case 'tallow': spray(0xfff6d8, m, 14, 'spark'); E(x, y, 1, { dust: 1, shape: 'smoke', n: 7, c: 0xe8dcb8, mode: 'ring', radius: .3, speed: 4, drag: 3, size: 1.3, grow: 1.8, life: .5, alpha: .65 }); break;
+      default: spray(0xffffff, n, 18, 'spark');
+    }
+  }
   function cast(K, u, i, x, y, a, ult) { const s = i === 4 ? SPELL.mend : i === 3 ? SPELL[u.spell] : HERO[u.hero] && HERO[u.hero][i]; if (s) play(K, s[2], s[0], s[1], u, x, y, a, ult); }
   const color = hero => num(HERO[hero] ? HERO[hero][0][0] : '#fff0c0');
   /* The visible part of a basic attack. */
@@ -90,6 +113,6 @@ const VFX = (() => {
       E(X, Y, 2.1, { n: 7, c: 0xffffff, c2: c, shape: 'spark', mode: 'cone', dir: a, arc: 1, speed: 9, drag: 4, up: .6, size: .9, life: .22 });
     }
   }
-  return { cast, attack, color, has: (hero, i) => !!(HERO[hero] && HERO[hero][i]), SPELL };
+  return { cast, hit, attack, color, has: (hero, i) => !!(HERO[hero] && HERO[hero][i]), SPELL };
 })();
 globalThis.VFX = VFX;

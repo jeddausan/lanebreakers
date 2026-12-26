@@ -11,7 +11,7 @@ const Sound = (() => {
   const level = { master: 1, music: .7, sfx: .8, voice: .8, ui: .8 };
   const data = { base: '', voices: 24, range: 30, kinds: {}, groups: {}, events: {}, music: {}, ui: {}, common: {}, voice: {} };
   const buffers = new Map(), loading = new Map(), last = new Map(), took = new Map(), failed = new Set(), ear = { x: 0, y: 0 };
-  let AC = null, on = true, bus = null, voices = [], wanted = null, playing = null, song = null;
+  let AC = null, on = true, bus = null, voices = [], wanted = null, playing = null, deck = null;
 
   /* Adds (or replaces) sounds. New champions only ever need this. */
   function register(m) { if (!m) return; for (const k in m) if (m[k] && typeof m[k] === 'object') data[k] = { ...data[k], ...m[k] }; else data[k] = m[k]; }
@@ -26,9 +26,11 @@ const Sound = (() => {
       const master = AC.createGain(); master.connect(comp); bus = { master };
       for (const b of BUSES) { bus[b] = AC.createGain(); bus[b].connect(master); }
       voices = Array.from({ length: data.voices }, chain);
-      levels(); preload(Object.keys(data.events).filter(k => event(k).preload)); if (wanted) startMusic();
+      deck = makeDeck(); levels(); preload(Object.keys(data.events).filter(k => event(k).preload)); if (wanted) startMusic();
     }
     if (AC.state === 'suspended' && !(globalThis.document && document.hidden)) AC.resume();
+    /* A phone may refuse to start music outside a tap; the next tap gets it going. */
+    resumeDeck();
   }
   /* One place in the pool: loudness and position, reused for every sound that takes it. */
   function chain() {
@@ -39,7 +41,7 @@ const Sound = (() => {
   }
   function levels() { if (bus) for (const b in level) { bus[b].gain.cancelScheduledValues(AC.currentTime); bus[b].gain.value = level[b] * TRIM[b]; } }
   function setVolume(b, v) { if (!(b in level)) return; level[b] = Math.max(0, Math.min(1, +v || 0)); levels(); }
-  function enable(v) { on = v; if (!v) { if (AC) AC.suspend(); } else unlock(); }
+  function enable(v) { on = v; if (!v) { if (deck) deck.pause(); if (AC) AC.suspend(); } else unlock(); }
 
   /* ---------- Files ---------- */
   function load(file) {
@@ -119,19 +121,29 @@ const Sound = (() => {
   /* Forget what is waiting to be said (a match ended or was left). */
   function hush() { lines = []; speaking = 0; clearTimeout(waiting); }
 
-  /* ---------- Music: a looped file when the manifest names one, otherwise the tunes in music.js ---------- */
+  /* ---------- Music: a looped file when the manifest names one, otherwise the tunes in music.js ----------
+     Files stream through one audio element: unpacked like the effects, a six minute track would take 100 MB. */
+  function makeDeck() {
+    if (!globalThis.Audio || !AC.createMediaElementSource) return null;
+    const el = new Audio(); el.loop = true; el.preload = 'auto';
+    /* A file that will not load gives way to the game's own tune. */
+    el.onerror = () => { const f = data.music[playing]; if (!f || failed.has(f)) return; failed.add(f); tune(playing); };
+    AC.createMediaElementSource(el).connect(bus.music); return el;
+  }
+  const tune = name => { if (typeof Tunes !== 'undefined') Tunes.play(AC, bus.music, name); };
+  function resumeDeck() { if (deck && on && deck.paused && data.music[playing] && !failed.has(data.music[playing]) && !(globalThis.document && document.hidden)) { const p = deck.play(); if (p) p.catch(() => { }); } }
   function startMusic() {
     if (!AC || wanted === playing) return; playing = wanted;
-    if (song) { song.stop(); song = null; } if (typeof Tunes !== 'undefined') Tunes.stop();
+    if (deck) deck.pause(); if (typeof Tunes !== 'undefined') Tunes.stop();
     if (!wanted) return;
-    const file = data.music[wanted], name = wanted;
-    if (!file) { if (typeof Tunes !== 'undefined') Tunes.play(AC, bus.music, name); return; }
-    load(file).then(b => { if (!b || playing !== name || song) return; song = AC.createBufferSource(); song.buffer = b; song.loop = true; song.connect(bus.music); song.start(); });
+    const file = data.music[wanted];
+    if (!file || !deck || failed.has(file)) return tune(wanted);
+    deck.src = data.base + file; resumeDeck();
   }
   function music(name) { wanted = name || null; startMusic(); }
 
   if (globalThis.document) {
-    document.addEventListener('visibilitychange', () => { if (!AC || !on) return; if (document.hidden) AC.suspend(); else AC.resume(); });
+    document.addEventListener('visibilitychange', () => { if (!AC || !on) return; if (document.hidden) { if (deck) deck.pause(); AC.suspend(); } else { AC.resume(); resumeDeck(); } });
     document.addEventListener('pointerdown', () => { if (AC) unlock(); }, true);
   }
   register(globalThis.SOUND_MANIFEST);

@@ -15,8 +15,12 @@ globalThis.AudioContext = class {
   createDynamicsCompressor() { return node({ threshold: param(), ratio: param() }); }
   createBufferSource() { const s = node({ playbackRate: param(), start: () => this.sources.push(s), stop() { } }); return s; }
   decodeAudioData(a, yes) { yes({ duration: .5 }); }
+  createMediaElementSource(el) { return node({ el }); }
   resume() { } suspend() { }
 };
+/* The element long tracks stream through. */
+const decks = [];
+globalThis.Audio = class { constructor() { this.paused = true; decks.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } };
 globalThis.fetch = async file => ({ ok: fs.existsSync(path.join(root, file)), status: 404, arrayBuffer: async () => new ArrayBuffer(8) });
 for (const f of ['data', 'sim', 'ai', 'audio/manifest', 'audio', 'combat-audio']) require(path.join(root, f + '.js'));
 const M = SOUND_MANIFEST, keys = Object.keys(M.events);
@@ -45,6 +49,18 @@ assert(bytes < 4 * 1024 * 1024, `the sounds weigh ${(bytes / 1048576).toFixed(1)
   /* ---------- The manager ---------- */
   Sound.unlock(); await Sound.preload(keys);
   assert.deepStrictEqual(Sound.failed, [], 'some files would not load');
+
+  /* ---------- Music: streamed, not unpacked into memory, and credited ---------- */
+  const credits = fs.readFileSync(path.join(root, 'audio/CREDITS.md'), 'utf8');
+  for (const name of ['lobby', 'battle']) {
+    const f = M.music[name]; assert(f, `no ${name} music`);
+    const size = fs.statSync(path.join(root, M.base, f)).size; assert(size > 1e5 && size < 6e6, `${f} weighs ${size} bytes`);
+    assert(credits.includes(path.basename(f)), `${f} is not credited in audio/CREDITS.md`);
+    Sound.music(name); assert.strictEqual(decks.length, 1, 'one element plays all music'); assert(decks[0].src.endsWith(f) && decks[0].loop && !decks[0].paused, `${name} music does not loop from its file`);
+  }
+  Sound.enable(false); assert(decks[0].paused, 'music keeps playing with sound off');
+  Sound.enable(true); assert(!decks[0].paused, 'music does not come back');
+  Sound.music(null); assert(decks[0].paused, 'music does not stop');
   const later = s => { ctx.currentTime += s; }, clear = () => { later(30); ctx.sources.length = 0; };
   const atk = M.champions.rafe.attack, kind = M.kinds.attack;
 

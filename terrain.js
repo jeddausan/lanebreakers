@@ -58,6 +58,10 @@ const TERRAIN = (() => {
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   const riverPath = () => { const p = [[-4, M + 4]]; for (let i = 1; i < 28; i++) { const s = i / 28 * M, o = Math.sin(i * 1.1) * 1.1; p.push([s + o, M - s + o]); } p.push([M + 4, -4]); return p; };
+  const crossings = () => Object.keys(LANES).map(n => { for (let s = 1; s < LANE_LEN[n]; s += .5) { const p = lanePt(n, s), q = lanePt(n, s - .5); if ((p.x + p.y - M) * (q.x + q.y - M) <= 0 && p.x + p.y !== M) return p; } return lanePt(n, LANE_LEN[n] / 2); });
+  /* Shallows where a lane crosses: 0 in the river, 1 in the middle of a ford. The ground and the water share it. */
+  const fordU = () => ({ value: crossings().map(p => new THREE.Vector2(p.x, p.y)) });
+  const FORD = 'uniform vec2 ford[3];float lbFord(vec2 p,float n){float f=0.;for(int i=0;i<3;i++)f=max(f,1.-smoothstep(3.6,6.8,distance(p,ford[i])+n));return f;}';
 
   /* Painted once: red is the soft shade where things meet the ground, green is the wear of the cart ruts. */
   function shadeMap(spots) {
@@ -75,11 +79,11 @@ const TERRAIN = (() => {
 
   function ground(spots) {
     const T = textures(), mat = new THREE.MeshStandardMaterial({ roughness: .94, metalness: 0, envMapIntensity: .25 });
-    const U = { splat: { value: splatMap() }, grassT: { value: T.grassT }, dirtT: { value: T.dirtT }, stoneT: { value: T.stoneT }, flagT: { value: T.flagT }, size: { value: M }, shade: { value: shadeMap(spots) }, time: GFX.time, core0: { value: new THREE.Vector2(CORE[0].x, CORE[0].y) }, core1: { value: new THREE.Vector2(CORE[1].x, CORE[1].y) }, pit0: { value: new THREE.Vector2(PITS.wyrm.x, PITS.wyrm.y) }, pit1: { value: new THREE.Vector2(PITS.colossus.x, PITS.colossus.y) } };
+    const U = { splat: { value: splatMap() }, grassT: { value: T.grassT }, dirtT: { value: T.dirtT }, stoneT: { value: T.stoneT }, flagT: { value: T.flagT }, size: { value: M }, shade: { value: shadeMap(spots) }, time: GFX.time, core0: { value: new THREE.Vector2(CORE[0].x, CORE[0].y) }, core1: { value: new THREE.Vector2(CORE[1].x, CORE[1].y) }, pit0: { value: new THREE.Vector2(PITS.wyrm.x, PITS.wyrm.y) }, pit1: { value: new THREE.Vector2(PITS.colossus.x, PITS.colossus.y) }, ford: fordU() };
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D splat,grassT,dirtT,stoneT,flagT,shade;uniform float size,time;uniform vec2 core0,core1,pit0,pit1;varying vec3 vW;vec3 lbGlow;\n' +
+      sh.fragmentShader = 'uniform sampler2D splat,grassT,dirtT,stoneT,flagT,shade;uniform float size,time;uniform vec2 core0,core1,pit0,pit1;varying vec3 vW;vec3 lbGlow;' + FORD + '\n' +
         /* A floor set in stone: grooved rings and spokes, with one ring of light in the owner's colour. */
         'float lbLine(float d,float w){return 1.-smoothstep(w,w*2.,abs(d));}float lbInlay(vec2 q,float R,float spokes,vec3 tint,inout vec3 col){float d=length(q);if(d>R+.6)return 0.;float a=atan(q.y,q.x);float ring=max(max(lbLine(d-R,.12),lbLine(d-R*.66,.08)),lbLine(d-R*.34,.08));float sp=lbLine((fract(a*spokes/6.2832+.5)-.5)*d*6.2832/spokes,.07)*step(R*.34,d)*step(d,R);col*=1.-max(ring,sp)*.42;float lit=lbLine(d-R*.66,.05)+lbLine((fract(a*spokes/6.2832)-.5)*d*6.2832/spokes,.13)*lbLine(d-R*.83,.5);lbGlow+=tint*lit*(.75+.25*sin(time*1.6-d*.5));col=mix(col,col*(.6+tint*1.6),lbLine(d-R*.83,R*.09)*.35);return 1.;}\n' +
         'float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}\n' +
@@ -87,7 +91,7 @@ const TERRAIN = (() => {
           vec2 p=vec2(vW.x,-vW.z);float inside=step(0.,p.x)*step(p.x,size)*step(0.,p.y)*step(p.y,size);
           float n1=vn(p*.11),n2=vn(p*.37+7.),n3=vn(p*1.3+3.);
           vec3 s=texture2D(splat,clamp(p/size,0.,1.)).rgb*inside;
-          s.r=smoothstep(.25,.75,s.r+(n3-.5)*.5+(n2-.5)*.35);s.b=smoothstep(.2,.8,s.b+(n2-.5)*.4);
+          s.r=smoothstep(.25,.75,s.r+(n3-.5)*.5+(n2-.5)*.35);s.b=smoothstep(.2,.8,s.b+(n2-.5)*.4)*(1.-lbFord(p,(n3-.5)*1.6)*.7);
           float g=texture2D(grassT,p/9.).r*.65+texture2D(grassT,p/23.+.37).r*.35;
           float fine=texture2D(grassT,p/3.6+.19).r;
           float fall=smoothstep(-9.,9.,p.x+p.y-size+(n1-.5)*22.);
@@ -122,9 +126,9 @@ const TERRAIN = (() => {
     const path = riverPath(), pts = [], uv = [], idx = []; let len = 0;
     path.forEach(([x, y], i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 6.4, ny = dx / l * 6.4; if (i) len += Math.hypot(x - path[i - 1][0], y - path[i - 1][1]); pts.push(x + nx, .07, -(y + ny), x - nx, .07, -(y - ny)); uv.push(1, len, -1, len); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: GFX.time },
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: GFX.time, ford: fordU() },
       vertexShader: 'varying vec2 u;varying vec3 w;void main(){u=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `uniform float time;varying vec2 u;varying vec3 w;
+      fragmentShader: FORD + `uniform float time;varying vec2 u;varying vec3 w;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
         float wave(vec2 p){return n(p*.8+vec2(time*.5,time*.23))*.6+n(p*1.9-vec2(time*.35,time*.6))*.4;}
@@ -137,7 +141,8 @@ const TERRAIN = (() => {
           col+=vec3(.05,.16,.17)*smoothstep(.62,.8,n(vec2(u.y*.5-time*.9,u.x*4.)+c))*(1.-e);
           float ca=pow(max(0.,1.-abs(n(p*1.6+time*.4)-n(p*1.6-time*.3+4.))*2.2),7.);col+=vec3(.05,.13,.11)*ca*smoothstep(.3,.95,e);
           float foam=smoothstep(.88,.99,e+(c-.5)*.3+sin(u.y*1.7+time*2.)*.03);col=mix(col,vec3(.75,.86,.84),foam*.8);
-          gl_FragColor=vec4(col,(1.-smoothstep(.96,1.,e))*mix(.93,.7,smoothstep(.5,1.,e)));
+          float fd=lbFord(vec2(w.x,-w.z),(c-.5)*2.);col=mix(col,vec3(.09,.3,.24)+vec3(3.2,2.8,2.1)*sp*.5,fd*.6);
+          gl_FragColor=vec4(col,(1.-smoothstep(.96,1.,e))*mix(.93,.7,smoothstep(.5,1.,e))*(1.-fd*.62));
           #include <tonemapping_fragment>
           #include <encodings_fragment>
         }` });
@@ -242,7 +247,7 @@ const TERRAIN = (() => {
 
   const fires = [];
   function masonry() {
-    const blocks = [], moss = [], pillars = [[], []], planks = [], posts = [], rails = [], braziers = [], crates = [], barrels = [], pools = [], spots = [];
+    const blocks = [], moss = [], pillars = [[], []], braziers = [], crates = [], barrels = [], pools = [], spots = [];
     const stoneC = (a, b) => red(a, b) ? pick(['#7c6552', '#6c5747', '#8a735e']) : pick(['#646c6a', '#565e5d', '#717a74']);
     for (const w of WALLS) {
       const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, r = Math.atan2(dy, dx);
@@ -251,23 +256,15 @@ const TERRAIN = (() => {
       for (const [a, b] of [w.a, w.b]) if (!pillars.flat().some(p => Math.hypot(p.x - a, p.y - b) < 2.2)) { const team = red(a, b) ? 1 : 0; pillars[team].push({ x: a, y: b, s: 1, r }); pools.push({ x: a, y: b, z: .1, s: 4.2, c: team ? '#ff7a40' : '#48b0ff' }); spots.push([a, b, 1.9, .8]); }
       if (rand() < .55) { const side = rand() < .5 ? -1 : 1, a = w.a[0] + ux * 1.6 - uy * side * (w.r + .35), b = w.a[1] + uy * 1.6 + ux * side * (w.r + .35); crates.push({ x: a, y: b, s: .8 + rand() * .2, r: rand() * 6 }); barrels.push({ x: a + ux * 1.05, y: b + uy * 1.05, s: .85 + rand() * .2, r: rand() * 6 }); spots.push([a, b, 1.4, .7]); }
     }
-    /* A plank bridge wherever a lane crosses the water. The deck is flat, so walking over it is as before. */
-    for (const n in LANES) for (let s = 1; s < LANE_LEN[n]; s += .5) {
-      const p = lanePt(n, s), q = lanePt(n, s - .5); if ((p.x + p.y - M) * (q.x + q.y - M) > 0 || p.x + p.y === M) continue;
-      const tx = p.ny, ty = -p.nx, cross = Math.abs(tx + ty) / 1.414, half = Math.min(9.5, 6.6 / Math.max(.55, cross)), r = Math.atan2(ty, tx), at = (along, side) => [p.x + tx * along - ty * side, p.y + ty * along + tx * side];
-      for (let t = -half; t <= half; t += .66) { const [a, b] = at(t, 0); planks.push({ x: a, y: b, z: .1, s: 1, h: .09, d: 8.6 + rand() * .35, w: .58, r, c: pick(['#8a6238', '#77532f', '#9a7245', '#805c36']) }); }
-      for (const side of [-4.55, 4.55]) { const [a, b] = at(0, side); rails.push({ x: a, y: b, z: .2, s: 1, h: .22, d: .34, w: half * 2 + .4, r, c: '#5c4128' }); rails.push({ x: a, y: b, z: .86, s: 1, h: .14, d: .16, w: half * 2, r, c: '#6d4c2e' }); for (let t = -half; t <= half + .1; t += half / 2) { const [X, Y] = at(t, side); posts.push({ x: X, y: Y, s: 1, r }); } }
-      for (const end of [-1, 1]) for (const side of [-1, 1]) { const [a, b] = at(end * (half + .9), side * 5.6); braziers.push({ x: a, y: b, s: 1, r: rand() * 6 }); fires.push({ x: a, y: b, z: 1.45 }); pools.push({ x: a, y: b, z: .11, s: 5, c: '#ff8a30' }); spots.push([a, b, 1.3, .75]); }
-      s += 8;
-    }
+    /* Braziers light each ford. */
+    crossings().forEach((p, i) => { const tx = p.ny, ty = -p.nx, half = Math.min(9.5, 6.6 / Math.max(.55, Math.abs(tx + ty) / 1.414));
+      for (const end of [-1, 1]) for (const side of [-5.6, 5.6]) { const a = p.x + tx * end * (half + .9) - ty * side, b = p.y + ty * end * (half + .9) + tx * side; braziers.push({ x: a, y: b, s: 1, r: rand() * 6 }); fires.push({ x: a, y: b, z: 1.45 }); pools.push({ x: a, y: b, z: .11, s: 5, c: '#ff8a30' }); spots.push([a, b, 1.3, .75]); } });
 
     const stone = mossy(), plain = GFX.material(), extra = [];
     const lay = (geo, list, mat, cast) => scatter(geo, list, mat, cast, 70);
-    /* one stretched cube serves every block, plank and rail */
+    /* one stretched cube serves every block */
     const unit = build([['b', [1, 1, 1], '#ffffff|t']]), stretched = list => list.map(o => ({ ...o, sx: o.w }));
     lay(unit, stretched(blocks), plain, true); extra.push(...lay(build([['i', [1, 0], '#ffffff']]), moss, stone));
-    lay(unit, stretched([...planks, ...rails]), plain);
-    lay(build([['b', [.34, 1.1, .34], '#5c4128|l', [0, .55, 0]], ['k', [.26, .24, 4], '#d9a93c|m', [0, 1.2, 0], [0, .785, 0]]]), posts, plain);
     pillars.forEach((list, team) => { const glow = (team ? '#ff9050' : '#5cc4ff') + '|g', S = (team ? '#877160' : '#737c79') + '|t', D = (team ? '#5a4a3d' : '#4f5755') + '|t';
       lay(build([['b', [1.8, .4, 1.8], D, [0, .2, 0]], ['b', [1.3, 1.6, 1.3], S, [0, 1.15, 0]], ['b', [1.68, .28, 1.68], D, [0, 2.06, 0]], ['b', [1, .24, 1], S, [0, 2.3, 0]], ['o', [.36], glow, [0, 2.95, 0], [0, 0, 0], [1, 1.7, 1]],
         ...[0, 1, 2, 3].map(i => ['o', [.24], glow, [Math.sin(i * 1.5708) * .66, 1.2, Math.cos(i * 1.5708) * .66], [0, i * 1.5708, 0], [1, 1.45, .18]])]), list, plain, true); });

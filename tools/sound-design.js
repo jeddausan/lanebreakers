@@ -203,7 +203,7 @@ const UI = {
    'rafe.attack': ['custom/rafe-1.mp3', 'custom/rafe-2.mp3']. */
 const CUSTOM = {};
 /* Music files, if there are any: { lobby: 'custom/lobby.mp3', battle: 'custom/battle.mp3' }. Without them the game's own tunes play. */
-const MUSIC = {};
+const MUSIC = { lobby: 'custom/lobby-good-day-to-die.mp3', battle: 'custom/battle-six-coffin-nails.mp3' };
 
 /* How each kind of sound behaves. max: copies at once. gap: seconds between two. priority decides who is cut first. */
 const KINDS = {

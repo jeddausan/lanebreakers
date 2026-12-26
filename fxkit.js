@@ -31,6 +31,7 @@ const FXKit = (() => {
   }
   /* Ground paintings the view's decal() can use by name. */
   function textures(into) {
+    into.burst = canvas(256, 256, x => { x.translate(128, 128); soft(x, 0, 0, 62, [[0, 1], [.5, .55], [1, 0]]); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, r = i % 2 ? 22 + (i * 7) % 11 : 64 + (i * 37) % 60; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } x.fill(); });
     into.shock = canvas(512, 512, x => { soft(x, 256, 256, 252, [[0, 0], [.7, 0], [.86, .4], [.93, 1], [.97, .5], [1, 0]]); x.strokeStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 120; i++) { const a = rnd() * TAU, r = between(176, 236); x.lineWidth = between(1, 4); x.beginPath(); x.moveTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); x.lineTo(256 + Math.cos(a) * (r + between(8, 34)), 256 + Math.sin(a) * (r + between(8, 34))); x.stroke(); } });
     into.magic = canvas(512, 512, x => {
       x.translate(256, 256); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); };
@@ -98,6 +99,16 @@ const FXKit = (() => {
     }
   }
 
+  /* Smooth noise, used to break shapes apart as they end instead of only fading them. */
+  const NOISE = 'float lbh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float lbn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lbh(i),lbh(i+vec2(1.,0.)),f.x),mix(lbh(i+vec2(0.,1.)),lbh(i+vec2(1.,1.)),f.x),f.y);}';
+  /* Premultiplied: alpha is how much of the ground the colour hides. 0 only adds light, which washes out on
+     bright sand and planks; a solid body with a light rim stays readable. */
+  const over = m => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; return m; };
+  const flatVert = 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  /* The material of a ground painting: cut eats it away from 0 (whole) to 1 (gone). */
+  const painting = () => over(new THREE.ShaderMaterial({ uniforms: { map: { value: null }, c: { value: new THREE.Color() }, o: { value: 1 }, cut: { value: 0 }, cover: { value: 0 }, seed: { value: 0 } }, vertexShader: flatVert, transparent: true, depthWrite: false,
+    fragmentShader: 'uniform sampler2D map;uniform vec3 c;uniform float o,cut,cover,seed;varying vec2 u;' + NOISE + 'void main(){vec4 s=texture2D(map,u);float k=1.,rim=0.;if(cut>.001){float n=lbn(u*9.+seed)*.65+lbn(u*23.+seed)*.35;k=smoothstep(cut-.06,cut+.02,n);rim=k-smoothstep(cut+.02,cut+.13,n);}float a=s.a*o*k;gl_FragColor=vec4(c*s.rgb*(1.+rim*1.8)*a,a*cover);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
+
   /* ---------- Solid and glowing shapes ---------- */
   const add = (o, step, dispose) => { scene.add(o); const e = { o, t: 0, step, dispose }; live.push(e); step(e, 0); return e; };
   const later = (t, fn) => timers.push({ t, fn });
@@ -105,12 +116,26 @@ const FXKit = (() => {
   const G = {};
   const glowVert = 'varying vec3 n,v;varying vec2 u;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}';
   const tail = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}';
-  const shader = (color, frag, extra = {}) => new THREE.ShaderMaterial({ uniforms: { c: { value: GFX.hot(color, extra.k || 1.1) }, o: { value: 1 }, t: { value: 0 } }, vertexShader: glowVert, fragmentShader: 'uniform vec3 c;uniform float o,t;varying vec3 n,v;varying vec2 u;void main(){' + frag + tail, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const shader = (color, frag, extra = {}) => new THREE.ShaderMaterial({ uniforms: { c: { value: GFX.hot(color, extra.k || 1.1) }, o: { value: 1 }, t: { value: 0 } }, vertexShader: glowVert, fragmentShader: 'uniform vec3 c;uniform float o,t;varying vec3 n,v;varying vec2 u;' + (extra.head || '') + 'void main(){' + frag + tail, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   /* A bubble of force, brightest at its rim. */
-  const fresnel = color => shader(color, 'float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.4);gl_FragColor=vec4(c,(f*.6+.015)*o);');
+  const fresnel = color => shader(color, 'float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.4);float k=t>0.?smoothstep(t*1.3-.5,t*1.3-.25,lbn(u*vec2(24.,9.))):1.;gl_FragColor=vec4(c,(f*.5+.012)*o*k);', { head: NOISE });
   function dome(x, y, r, color, dur) {
     if (quality < .6) return; const m = fresnel(color), o = new THREE.Mesh(G.dome || (G.dome = new THREE.SphereGeometry(1, 28, 12, 0, TAU, 0, Math.PI / 2)), m); at(o, x, y, 0);
-    add(o, e => { const q = e.t / dur, k = r * (.25 + .75 * out3(Math.min(1, q))); o.scale.set(k, k * .7, k); m.uniforms.o.value = (1 - q) ** 2; return q < 1; });
+    add(o, e => { const q = e.t / dur, k = r * (.25 + .75 * out3(Math.min(1, q))); o.scale.set(k, k * .7, k); m.uniforms.o.value = (1 - q) * Math.min(1, 3.2 / r); m.uniforms.t.value = q; return q < 1; });
+  }
+  /* A front of force running out along the ground: thin hot edge, coloured band, torn apart as it spends itself. */
+  function wave(x, y, r, color, dur, z = .13) {
+    const m = over(new THREE.ShaderMaterial({ uniforms: { c: { value: GFX.hot(color, 1.1) }, t: { value: 0 }, o: { value: 1 }, seed: { value: rnd() * 40 } }, vertexShader: flatVert, transparent: true, depthWrite: false,
+      fragmentShader: 'uniform vec3 c;uniform float t,o,seed;varying vec2 u;' + NOISE + 'void main(){vec2 p=u*2.-1.;float d=length(p),f=.14+.83*(1.-pow(1.-t,3.)),w=mix(.4,.09,t);float band=smoothstep(f-w,f,d)*(1.-smoothstep(f,f+.025,d));float n=lbn(p/max(d,.001)*7.+seed+d*2.);band*=smoothstep(t*1.15-.4,t*1.15-.12,n);float h=smoothstep(f-w*.3,f,d);float a=band*o*(1.-t*t*.85);gl_FragColor=vec4((mix(c*.6,c*1.35,h)+vec3(h*.7*(1.-t)))*a,a*.65*(1.-h*.7));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
+    const o = new THREE.Mesh(G.flat || (G.flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), m); at(o, x, y, z); o.scale.set(r, 1, r); o.renderOrder = 4;
+    add(o, e => { const q = Math.min(1, e.t / dur); m.uniforms.t.value = q; return e.t < dur; });
+  }
+  /* The instant something lands: a jagged star for a few frames, dark behind and white in the middle. */
+  function burst(x, y, z, color, size, dur = .13) {
+    const group = new THREE.Group(), rot = rnd() * TAU, part = (c, k, blend, op, order) => { const m = new THREE.SpriteMaterial({ map: tex.burst, color: c, transparent: true, depthWrite: false, depthTest: false, blending: blend, rotation: rot }), s = new THREE.Sprite(m); s.userData = { k, op }; s.renderOrder = order; group.add(s); return s; };
+    part(new THREE.Color(0x140a1c), 1.3, THREE.NormalBlending, .6, 10); part(GFX.hot(color, .95), 1, THREE.NormalBlending, .92, 11); part(GFX.hot(0xffffff, 1), .34, THREE.AdditiveBlending, .9, 12);
+    at(group, x, y, z);
+    add(group, e => { const q = e.t / dur, grow = .65 + .55 * out3(Math.min(1, q)), fade = q < .55 ? 1 : Math.max(0, (1 - q) / .45); for (const s of group.children) { s.scale.setScalar(size * s.userData.k * grow); s.material.opacity = s.userData.op * fade; } return q < 1; });
   }
   /* A shaft of light with energy running up it. */
   function pillar(x, y, color, r, dur, h = 14) {
@@ -122,7 +147,7 @@ const FXKit = (() => {
     const arc = o.arc ?? 2.4, seg = 28, pos = [], uv = [], idx = [];
     for (let i = 0; i <= seg; i++) { const q = i / seg, a = -arc / 2 + arc * q, thick = r * (o.width ?? .42) * Math.sin(Math.PI * Math.min(.98, q * .9 + .05)); pos.push(Math.cos(a) * (r - thick), 0, -Math.sin(a) * (r - thick), Math.cos(a) * r, 0, -Math.sin(a) * r); uv.push(q, 0, q, 1); if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 3, k, k + 3, k + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = shader(color, 'float head=min(1.,t*2.4),tl=max(0.,t*1.7-.7);float a=step(u.x,head)*smoothstep(tl,head+.001,u.x);float edge=pow(u.y,3.);gl_FragColor=vec4(c+vec3(edge*.55),a*(u.y*u.y*.75+edge*.8)*o);', { k: 1.4 });
+    const m = over(shader(color, 'float head=min(1.,t*2.4),tl=max(0.,t*1.7-.7);float a=step(u.x,head)*smoothstep(tl,head+.001,u.x);float er=max(0.,t*1.7-.55);if(er>0.)a*=smoothstep(er-.12,er+.08,lbn(vec2(u.x*16.,u.y*4.))*.75+u.y*.25);float body=smoothstep(.08,.6,u.y),edge=smoothstep(.74,.96,u.y);float k=a*o*(.3+.7*body);vec3 col=mix(c*.18,c*1.05,body)+vec3(edge*1.3);gl_FragColor=vec4(col*k,k*.85*(1.-edge*.6));', { k: 1.2, head: NOISE }));
     const mesh = new THREE.Mesh(g, m); at(mesh, x, y, z); mesh.rotation.set(o.tilt || 0, angle, 0, 'YXZ'); mesh.renderOrder = 10;
     const dir = o.reverse ? -1 : 1; mesh.scale.z = dir;
     add(mesh, e => { const q = e.t / dur; m.uniforms.t.value = q; m.uniforms.o.value = Math.min(1, (1 - q) * 3); return q < 1; }, () => g.dispose());
@@ -197,6 +222,6 @@ const FXKit = (() => {
   const flash = (color, a) => { flashC = `${color >> 16 & 255},${color >> 8 & 255},${color & 255}`; flashA = Math.max(flashA, a); };
   function paint(x, W, H) { if (flashA <= .005) return; const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .15, W / 2, H / 2, Math.max(W, H) * .65); g.addColorStop(0, `rgba(${flashC},${flashA * .25})`); g.addColorStop(1, `rgba(${flashC},${flashA})`); x.fillStyle = g; x.fillRect(0, 0, W, H); }
   function clear() { timers.length = 0; flashA = 0; for (const e of live.splice(0)) { scene.remove(e.o); if (e.dispose) e.dispose(); } }
-  return { init, step, emit, later, dome, pillar, slash, lightning, crystals, rocks, trail, aura, flash, paint, clear };
+  return { init, step, emit, later, painting, wave, burst, dome, pillar, slash, lightning, crystals, rocks, trail, aura, flash, paint, clear };
 })();
 globalThis.FXKit = FXKit;
