@@ -10,6 +10,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Balance and crash test: `node test/simtest.js 10 1` plays 10 bot matches. Second number is difficulty: 0 easy, 1 normal, 2 hard.
   It prints winners, match length, and KDA, gold and damage per hero. A third number picks the match size (1, 3 or 5).
 - Rules tests (no browser): `node test/modetest.js` for match sizes, Mend and invited allies; `node test/metatest.js` for rewards, shop, quests and the rest of the lobby's saved progress. Run it after any change to data.js, sim.js or ai.js.
+- `node test/gameplaytest.js` covers target lock (tap an enemy), the death recap, the speed boost out of base and player ratings.
 - Interface test: `node test/uitest.js [shotDir]` drives the page in Chromium at phone size (needs Playwright). Offline, set `THREE_JS` to a local three r128 `three.min.js`.
 - Phone play: GitHub Pages serves the repo root (`.nojekyll`, no build) at https://jeddausan.github.io/lanebreakers/ once switched on in the repo settings.
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.

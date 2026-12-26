@@ -96,3 +96,18 @@
 #hud .pb .up::before{width:24px;height:24px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(180deg,#f8e3a0,#c2953c);color:#201603;box-shadow:none}
 #hud .pb .pips{border-radius:0;box-shadow:none;background:#0a0e1c;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
 #hud #quick{border-radius:var(--r)}
+
+/* What took you down, and the ratings after a match. */
+#dead p{margin:0;font-size:var(--fs-s);font-weight:700;line-height:1.4}
+#dead p:first-child{margin:var(--gap) 0 var(--gap-tight)}
+#dead .hurt{display:flex;align-items:center;gap:var(--gap-tight);text-align:left}
+#dead .hurt canvas,#dead .hurt i{width:16px;height:16px;border-radius:50%;flex:none}
+#dead .hurt span{flex:1;font-weight:500;white-space:nowrap}
+#dead .hurt em{font-style:normal;color:#ff8a7a;margin-left:var(--gap)}
+/* clear of the announcements above it */
+#dead{top:54%}
+/* the end screen has room for the line under each name */
+#sheet.end .row small{display:block;white-space:nowrap}
+#sheet.end .row{grid-template-columns:28px minmax(0,2fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.8fr)}
+.row small .rate{color:var(--gold)}
+.row small .mvp{color:#1d1726;background:var(--gold);border-radius:3px;padding:0 4px}
