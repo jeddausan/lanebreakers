@@ -14,7 +14,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - Three.js r128 loads from cdnjs, fonts from Google Fonts.
 
 ## Files (plain scripts, load order is in index.html)
-- `art/`      the painted heroes (made by Jed with Gemini): `<id>.webp` full figure for hero select, `<id>-face.webp` for every portrait. The 3D models in heroes.js follow their colours and weapons.
+- `art/`      the painted heroes (made by Jed with Gemini): `<id>.webp` full figure for hero select, `<id>-face.webp` for every portrait. The 3D models in heroes.js follow their colours and weapons, wear the painted face (`<id>-skin.webp`, all but Gorrun), and stand in the painting's pose (`STANCE`). Ink outlines and banded shading come from `GFX.ink` and the `toon` material; Low graphics turns the outlines off.
 - `data.js`   heroes, skills, battle spells, items. Skills are small `cast(g, h, aim, level)` functions.
 - `sim.js`    the match engine: map, walls, pathfinding, combat, buffs, gold, XP, waves, camps, bosses, vision. Fixed 30 steps a second, no DOM.
 - `ai.js`     bot decisions (`think`) and the team plan (`plan`). Adds methods to `Game`.
@@ -47,4 +47,4 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 1. Test on a real phone and tune joystick size, camera distance and frame rate.
 2. Online play: `sim.js` is separate from rendering, so it can run on a Node server with clients sending `input` and casts.
    For that, all randomness should go through `g.rnd()` (sim, data and ai already do).
-3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp` and `art/<id>-face.webp`.
+3. More heroes: add an entry to `HEROES` in data.js and a model to `HERO_MODELS` in heroes.js, a row in vfx.js and art in art.js. Every position needs at least two heroes; spares sit a match out. A new hero also needs `art/<id>.webp`, `art/<id>-face.webp` and `art/<id>-skin.webp`.

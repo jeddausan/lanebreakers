@@ -3,8 +3,17 @@
 'use strict';
 const _cols = {};
 const lin = c => _cols[c] || (_cols[c] = new THREE.Color(c).convertSRGBToLinear());
+function drape([tw, bw, len, wrap, jag = 0]) {
+  const nx = 8, ny = 5, P = [], I = [];
+  for (const side of [0, 1]) { const at = P.length / 3;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const t = j / ny, s = i / nx * 2 - 1; P.push(s * (tw + (bw - tw) * t) / 2, -len * t - (j === ny && i % 2 ? jag : 0), wrap * s * s * (.55 + .45 * t) + Math.sin(s * 9.4) * .028 * t - side * .022); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = at + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; if (side) I.push(a, b, c, b, e, c); else I.push(a, c, b, b, c, e); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
 function shape(kind, d) {
   switch (kind) {
+    case 'v': return drape(d);
     case 'b': return new THREE.BoxGeometry(d[0], d[1], d[2]);
     case 's': return new THREE.SphereGeometry(d[0], d[1] || 12, d[2] || 9);
     case 'c': return new THREE.CylinderGeometry(d[0], d[1], d[2], d[3] || 10, 1, !!d[4]);

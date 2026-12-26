@@ -28,7 +28,7 @@ const GFX = (() => {
   }
 
   /* One material for every built model. Roughness, metal and glow come from the `pbr` vertex attribute. */
-  function material(rim = 0x000000, rimK = 0) {
+  function material(rim = 0x000000, rimK = 0, toon = false) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 });
     m.userData.rim = { value: new THREE.Color(rim).convertSRGBToLinear().multiplyScalar(rimK) };
     m.onBeforeCompile = sh => {
@@ -38,8 +38,23 @@ const GFX = (() => {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vPbr.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\ntotalEmissiveRadiance+=rim*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5);');
     };
-    m.customProgramCacheKey = () => 'lb-pbr';
+    if (toon) {
+      /* Painted look: light falls in flat bands, with warm plum shadows, as in the hero paintings. */
+      const paint = m.onBeforeCompile;
+      m.onBeforeCompile = sh => { paint(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `{ vec3 base = diffuseColor.rgb; float s = dot(gl_FragColor.rgb, vec3(.3,.6,.1)) / max(dot(base, vec3(.3,.6,.1)), .015);
+          vec3 cel = base * mix(vec3(.46,.36,.46), vec3(1.0,.98,.95), smoothstep(.56,.68,s)); cel += base * .3 * smoothstep(1.35,1.5,s);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, cel + totalEmissiveRadiance, .72 * (1. - metalnessFactor * .5)); }\n#include <tonemapping_fragment>`); };
+    }
+    m.customProgramCacheKey = () => toon ? 'lb-toon' : 'lb-pbr';
     return m;
+  }
+
+  /* Ink line: the back faces of the same shape, pushed out along smoothed normals and darkened. */
+  let inked = true; const inks = new Set();
+  function ink(width = .03) {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }); m.color.setScalar(.07); m.visible = inked;
+    m.onBeforeCompile = sh => { sh.uniforms.inkW = { value: width }; sh.vertexShader = 'attribute vec3 onorm;\nuniform float inkW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += onorm * inkW;'); };
+    m.customProgramCacheKey = () => 'lb-ink'; inks.add(m); return m;
   }
 
   function lights(scene, shadows) {
@@ -59,7 +74,7 @@ const GFX = (() => {
   }
   function resize(w, h) { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); if (w === W && h === H && (rt || !can || tier === 'low')) return; W = w; H = h; targets(); }
   function setTier(t, scene) {
-    tier = t; if (sun) { const n = t === 'high' ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } sun.castShadow = t !== 'low'; }
+    tier = t; inked = t !== 'low'; inks.forEach(m => m.visible = inked); if (sun) { const n = t === 'high' ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } sun.castShadow = t !== 'low'; }
     targets(); if (scene) scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
   }
   const draw = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(qscene, qcam); };
@@ -77,6 +92,6 @@ const GFX = (() => {
   }
   /* A colour brighter than white, so it glows. */
   const hot = (hex, k = 1) => new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(k);
-  return { init, environment, material, lights, follow, resize, setTier, render, hot, time, get tier() { return tier; }, get glow() { return !!rt; } };
+  return { init, environment, material, ink, lights, follow, resize, setTier, render, hot, time, get tier() { return tier; }, get glow() { return !!rt; } };
 })();
 globalThis.GFX = GFX;
