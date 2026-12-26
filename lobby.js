@@ -3,7 +3,7 @@
 'use strict';
 const Lobby = (() => {
   const $ = id => document.getElementById(id);
-  let A, tab = 'home', banner = 0, bannerT = 0, chatT = 0, statusT = 0, ping = null, battery = null, shopSeries = 'frost', loadSlot = -1, pickCrest = 'shield', champ = null;
+  let A, tab = 'home', banner = 0, bannerT = 0, chatT = 0, statusT = 0, ping = null, battery = null, shopSeries = 'frost', loadSlot = -1, held = false, pickCrest = 'shield', champ = null;
   const num = n => Number(n).toLocaleString('en-US');
   const reward = r => [r.coins && `${num(r.coins)} coins`, r.gems && `${r.gems} gems`, r.skin && 'a skin'].filter(Boolean).join(' and ');
   const bar = (have, need) => `<span class="meter"><i style="width:${Math.min(100, have / need * 100)}%"></i></span>`;
@@ -11,15 +11,16 @@ const Lobby = (() => {
   const skinName = id => { const [s, h] = id.split(':'); return `${Meta.SKINS[s].n} ${HEROES[h].name}`; };
   const MODES = { 5: ['Classic 5v5', 'Three lanes, jungle and both bosses.'], 3: ['Skirmish 3v3', 'One lane with jungle and bosses.'], 1: ['Duel 1v1', 'One lane, one rival, no bosses.'] };
 
+  /* One outline style for everything in the side bar, the bottom tabs and the top bar. */
+  const line = d => s(d, 1.8);
   Object.assign(ICONS, {
-    cart: s('M3 4h2.5l2 11h10l2-8H7', 2) + f('M9 18a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4z'),
-    cal: s('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 2) + f('M12 12l1.1 2.3 2.5.3-1.8 1.700.5 2.500L12 17.600l-2.300 1.200.5-2.500-1.800-1.700 2.500-.3z'),
-    badge: f('M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6zm0 5l-1.500 3.200-3.500.4 2.600 2.400-.7 3.500L12 14.700l3.100 1.800-.7-3.500 2.600-2.400-3.500-.4z'),
-    clip: s('M6 5h12v16H6zM9 5V3h6v2M9 13l2 2 4-4', 2), gift: s('M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7c-2-5-8-3-4 0M12 7c2-5 8-3 4 0', 1.8),
-    mail: f('M3 5h18v2l-9 6-9-6zm0 5l9 6 9-6v9H3z'), home: f('M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z'), helm: f('M12 2c5 0 8 4 8 9v7l-5 4v-7h3v-3H6v3h3v7l-5-4v-7c0-5 3-9 8-9z'),
-    swords: s('M4 4l11 11M20 4L9 15M6 14l4 4M18 14l-4 4M5 19l2 2M19 19l-2 2', 2.2), bag: s('M5 9h14l1 12H4zM9 9V6a3 3 0 016 0v3', 2), guild: s('M5 3h14v12l-7 6-7-6zM9 8h6M12 8v8', 2),
+    cart: line('M3 4h2.5l2 11h10l2-8H6.5M9 19.5v.5M17 19.5v.5'), cal: line('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3'),
+    badge: s('M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6zM12 8l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 1.6),
+    clip: line('M6 5h12v16H6zM9 5V3h6v2M9 13l2 2 4-4'), gift: line('M4 11v9h16v-9M3 7h18v4H3zM12 7v13M12 7c-2-5-8-3-4 0M12 7c2-5 8-3 4 0'),
+    mail: line('M3 6h18v12H3zM3 7l9 7 9-7'), home: line('M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10'), helm: line('M4 20v-9a8 8 0 0116 0v9l-4-2v-5H8v5zM12 13v8'),
+    swords: line('M4 4l11 11M20 4L9 15M6 14l4 4M18 14l-4 4M5 19l2 2M19 19l-2 2'), bag: line('M5 9h14l1 12H4zM9 9V6a3 3 0 016 0v3'), guild: line('M5 3h14v12l-7 6-7-6zM9 8h6M12 8v8'),
     gem: f('M6 3h12l4 6-10 12L2 9z'), plus: s('M12 5v14M5 12h14', 2.8), useradd: f('M9 4a4 4 0 110 8 4 4 0 010-8zM2 21c0-4 3-7 7-7s7 3 7 7z') + s('M19 7v6M16 10h6', 2),
-    chat: f('M4 4h16v12H9l-5 4zm4 5v2h2V9zm3 0v2h2V9zm3 0v2h2V9z'), down: s('M6 9l6 6 6-6', 2.4), go: s('M9 5l7 7-7 7', 2.4), wifi: s('M3 9a13 13 0 0118 0M6.500 13a8 8 0 0111 0', 2.2) + f('M12 16a2 2 0 100 4 2 2 0 000-4z'),
+    chat: f('M4 4h16v12H9l-5 4zm4 5v2h2V9zm3 0v2h2V9zm3 0v2h2V9z'), down: s('M6 9l6 6 6-6', 2.4), go: s('M9 5l7 7-7 7', 2.4), wifi: s('M3 9a13 13 0 0118 0M6.5 13a8 8 0 0111 0', 2.2) + f('M12 16a2 2 0 100 4 2 2 0 000-4z'),
     cell: s('M3 8h15v8H3zM21 11v2', 1.8) + f('M5 10h9v4H5z')
   });
 
@@ -159,7 +160,7 @@ const Lobby = (() => {
   function measure() { const t = performance.now(); fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' }).then(() => { ping = Math.round(performance.now() - t); showStatus(); }).catch(() => { ping = null; showStatus(); }); }
   function tick(dt) {
     bannerT += dt; chatT += dt; statusT += dt;
-    if (bannerT > 5) { bannerT = 0; slide(banner + 1); }
+    const still = held || !$('sheet').hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || $('side').querySelector(':focus-visible'); if (still) bannerT = 0; if (bannerT > 5) { bannerT = 0; slide(banner + 1); }
     if (chatT > 23) { chatT = 0; if ($('sheet').hidden) { Meta.chatter(); render(); } }
     if (statusT > 10) { statusT = 0; measure(); render(); }
   }
@@ -176,6 +177,7 @@ const Lobby = (() => {
     $('banner1').onclick = e => { A.play('tap'); SLIDES[banner].go(e.currentTarget); };
     $('dots').innerHTML = SLIDES.map((x, i) => `<button type="button" aria-label="Banner ${i + 1}"></button>`).join(''); [...$('dots').children].forEach((b, i) => b.onclick = () => { bannerT = 0; slide(i); });
     { let x = null; $('banner1').addEventListener('pointerdown', e => { x = e.clientX; }); $('banner1').addEventListener('pointerup', e => { if (x !== null && Math.abs(e.clientX - x) > 32) { bannerT = 0; slide(banner + (e.clientX < x ? 1 : -1)); e.stopPropagation(); } x = null; }); }
+    $('side').addEventListener('pointerdown', () => { held = true; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = false; });
     navigator.getBattery?.().then(b => { const up = () => { battery = b.level; showStatus(); }; b.addEventListener('levelchange', up); up(); });
     addEventListener('online', () => { measure(); showStatus(); }); addEventListener('offline', showStatus);
     slide(0); render(); measure(); showStatus();

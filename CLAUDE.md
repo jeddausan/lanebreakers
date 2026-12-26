@@ -32,6 +32,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `view.js`   Three.js rendering, effects, health bars, fog. Reads the match state and drains `game.ev`; it must never change the match.
 - `audio.js`  every sound effect and both tunes, synthesised (no files). `Sound.unlock()` must come from a tap or key.
 - `meta.js`   saved progress: profile, coins, gems, quests, battle pass, events, mail, skins, loadouts, guild, companions. No DOM.
+- `theme.css` the finish, loaded last: gold and glass tokens, type, tap areas. Change the look here. Cinzel is for titles only, smallest text 11px (badges 10px).
 - `scene.js`  the painted backdrop of the home screen. `art/lobby.webp`, if added, replaces it.
 - `lobby.js`  the home screen and its panels. `lobby.css` styles them.
 - `ui.js`     launch screen, match start and end, touch pad, keyboard, shop, scoreboard, settings, main loop. `window.LB` is a debug handle.
