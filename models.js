@@ -13,7 +13,7 @@ function drape([tw, bw, len, wrap, jag = 0]) {
 }
 /* A box with its edges rounded off, so light catches them as it does on a sculpted piece. */
 function rounded(w, h, d) {
-  const c = Math.min(.085, Math.min(w, h, d) * .24); if (c < .012) return new THREE.BoxGeometry(w, h, d);
+  const c = Math.min(.085, Math.min(w, h, d) * .24); if (c < .02 || Math.max(w, h, d) < .6) return new THREE.BoxGeometry(w, h, d);   // too small to see an edge
   const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2];
   for (let i = 0; i < p.count; i++) {
     const v = [p.getX(i), p.getY(i), p.getZ(i)], inner = [], out = [];
