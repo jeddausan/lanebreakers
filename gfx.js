@@ -7,7 +7,7 @@ const GFX = (() => {
   const pass = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: V, fragmentShader: frag, depthTest: false, depthWrite: false });
 
   function init(renderer) {
-    R = renderer; R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1;
+    R = renderer; R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .94;
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     const gl = R.getContext(); can = R.capabilities.isWebGL2 && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qscene = new THREE.Scene(); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qscene.add(quad);
@@ -16,7 +16,7 @@ const GFX = (() => {
     M_EXTRACT.out = pass(`uniform sampler2D t,b0,b1,b2;uniform float hurt;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec3 c=texture2D(t,v).rgb+texture2D(b0,v).rgb*.5+texture2D(b1,v).rgb*.45+texture2D(b2,v).rgb*.4;
-        c=aces(c*.98);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.16);c*=mix(vec3(.94,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.05,.7,l));
+        c=aces(c*.9);c=mix(c,c*c*(3.-2.*c),.3);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);c*=mix(vec3(.94,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.05,.7,l));
         vec2 q=v-.5;float e=dot(q,q);c*=1.-e*.42;c=mix(c,vec3(.55,.02,.02),hurt*smoothstep(.08,.45,e));
         c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=(fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, hurt: { value: 0 } });
   }
@@ -58,8 +58,8 @@ const GFX = (() => {
   }
 
   function lights(scene, shadows) {
-    scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x6a5a44, .52));
-    const s = new THREE.DirectionalLight(0xffe4bc, 1.55); s.position.set(-24, 40, 18); scene.add(s);
+    scene.add(new THREE.HemisphereLight(0xc4dcff, 0x54482f, .44));
+    const s = new THREE.DirectionalLight(0xffdfae, 1.68); s.position.set(-24, 40, 18); scene.add(s);
     if (shadows) { sun = s; s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0006; s.shadow.normalBias = .04; const c = s.shadow.camera; c.left = c.bottom = -36; c.right = c.top = 36; c.near = 5; c.far = 110; scene.add(s.target); }
     return s;
   }

@@ -26,7 +26,7 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 - `art.js`    painted tile art for every ability, battle spell and item, keyed by ability name, spell name or item id.
 - `gfx.js`    lighting, the shared surface material, shadows, glow and colour pass, graphics tiers.
 - `models.js` shape builder, minions, monsters and buildings.
-- `terrain.js` ground, river, trees, rocks and grass.
+- `terrain.js` ground, river, trees, rocks and grass, and the dressing: contact shade and cloud shadows, inlaid base floors, lane-edge stones, river banks, lanterns, banners.
 - `heroes.js` the ten hero models (`HERO_MODELS`), `heroRig` and `poseRig`.
 - `fxkit.js`  what the effects are made of: shaped particles, shockwaves, light pillars, crystals, rubble, blade sweeps, lightning, shot trails, status auras. Low graphics thins it out. Don't dispose per-effect materials (the shader would rebuild).
 - `vfx.js`    a signature effect for every ability and spell, weapon swings and muzzle flashes.

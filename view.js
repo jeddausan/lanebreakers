@@ -263,8 +263,16 @@ const View = (() => {
     T += dt; let tx = me.rx ?? me.x, ty = me.ry ?? me.y; if (look) { tx = look.x; ty = look.y; } const k = look ? Math.min(1, dt * 14) : Math.min(1, dt * 11); focus.x += (tx - focus.x) * k; focus.y += (ty - focus.y) * k; if (Math.hypot(tx - focus.x, ty - focus.y) > 25) { focus.x = tx; focus.y = ty; }
     const asp = W / H, tn = Math.tan(19 * Math.PI / 180), D = clamp(Math.max(27, 10 / (tn * asp)), 27, 50) * zoom, an = .98; shake = Math.max(0, shake - dt * 2.4); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake; const oy = asp < 1 ? -2 : -.6; cam.position.set(focus.x + sx, Math.sin(an) * D + sy, -(focus.y + oy) + Math.cos(an) * D); cam.lookAt(focus.x + sx, 0, -(focus.y + oy));
     drawUnits(dt, al); drawProj(dt, al); drawZones(dt); for (let i = fxs.length - 1; i >= 0; i--) if (!stepFx(fxs[i], dt)) { const f = fxs.splice(i, 1)[0]; scene.remove(f.m); pool[f.key].push(f.m); } for (let i = anims.length - 1; i >= 0; i--) if (!anims[i].fn(dt)) { const a = anims.splice(i, 1)[0]; scene.remove(a.o); if (a.own) a.own.dispose(); }
-    FXKit.step(dt, T, H * dpr * 1.45, fxScale()); stepLamps(dt); fog(); GFX.time.value = T; GFX.follow(focus.x, focus.y); const lt = me.lockT; aim.lock.visible = !!(lt && !lt.dead && !me.dead && seen(lt) && g.input.atk); if (aim.lock.visible) { w3(aim.lock, lt.rx ?? lt.x, lt.ry ?? lt.y, .15); const s = lt.r * 3 + .8; aim.lock.scale.set(s, s, 1); }
+    drift(dt); FXKit.step(dt, T, H * dpr * 1.45, fxScale()); stepLamps(dt); fog(); GFX.time.value = T; GFX.follow(focus.x, focus.y); const lt = me.lockT; aim.lock.visible = !!(lt && !lt.dead && !me.dead && seen(lt) && g.input.atk); if (aim.lock.visible) { w3(aim.lock, lt.rx ?? lt.x, lt.ry ?? lt.y, .15); const s = lt.r * 3 + .8; aim.lock.scale.set(s, s, 1); }
     GFX.render(scene, cam, me.dead ? .35 : Math.max(0, .5 - me.hp / me.mhp) * .9); overlay(dt);
+  }
+  /* The air is never empty: leaves on the wind, and fireflies over the water. */
+  let driftT = 0;
+  function drift(dt) {
+    driftT += dt; if (driftT < .22 || GFX.tier === 'low') return; driftT = 0;
+    const x = focus.x + (Math.random() - .5) * 34, y = focus.y + (Math.random() - .35) * 22, autumn = x + y > M;
+    if (Math.abs(x + y - M) < 10) FXKit.emit(x, y, .6, { n: 2, c: 0xd8ff9a, c2: 0x3a8a40, mode: 'disc', radius: 2, speed: .5, up: .5, grav: .05, drag: .3, size: .3, grow: .6, life: 3.2 });
+    else FXKit.emit(x, y, 3.5 + Math.random() * 3, { dust: 1, n: 2, shape: 'leaf', c: autumn ? 0x9a3a08 : 0x2f6a14, c2: autumn ? 0xc07a10 : 0x6a9a20, mode: 'disc', radius: 2.5, speed: 1.6, up: -.3, grav: -.35, drag: .25, size: .5, grow: 1, life: 4.5 });
   }
   function groundAt(px, py) { tmp.set(px / W * 2 - 1, -(py / H) * 2 + 1, .5).unproject(cam); const d = tmp.sub(cam.position), t = -cam.position.y / d.y; return { x: cam.position.x + d.x * t, y: -(cam.position.z + d.z * t) }; }
   function setLobby(id, tint) { if (lobbyRig) lobby.remove(lobbyRig.root); lobbyRig = heroRig(id, tint); lobbyRig.born = T; lobbyRig.root.traverse(m => { if (m.isMesh && !m.userData.ink) m.castShadow = m.receiveShadow = true; }); lobby.add(lobbyRig.root); }
