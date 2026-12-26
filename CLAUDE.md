@@ -51,6 +51,8 @@ Heroes, names, items and art are original. Keep it that way: do not add characte
 
 `effekseer-vfx` and `vfx-review` (MIT, github.com/kanaworksai-hue/effekseer-vfx-skill at b0eea10) make Effekseer effects for Godot or Unity. The game's effects are its own Three.js code, so they would need EffekseerForWebGL first; building and rendering need macOS (Apple silicon) or Windows with Godot 4. Ask Jed before running their setup (about 250 MB).
 
+The 28 `blender-*` skills (MIT, github.com/EL4CTEO/blender-skills at 04fbfe6) cover sculpting, UVs, baking, rigging, LODs and GLB export for the champion models. Start with `blender-core`. They need Blender 5.2 or 5.3 (official build at download.blender.org/release/Blender5.3), found through `BLENDER_EXE`; cloud sessions do not have it unless it is downloaded again. The scripts were read before installing (no network calls) but have not been run yet. The paintings in `assets/champions/` stay the design authority.
+
 ## Current state
 - 11 heroes; each match takes one per position (three junglers: Sable, Kiri, Tallow, so one sits out each side).
 - Works: launch screen, home screen, 1v1 / 3v3 / 5v5, 6 battle spells plus Mend for every hero, 3 difficulties, touch and keyboard control, drag to aim with cancel, skill levels, 34 items (24 of them built from parts),
