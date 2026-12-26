@@ -287,8 +287,9 @@ const View = (() => {
     GFX.render(scene, cam, me.dead ? .35 : Math.max(0, .5 - me.hp / me.mhp) * .9); overlay(dt);
   }
   /* The air is never empty: leaves on the wind, and fireflies over the water. */
-  let driftT = 0;
+  let driftT = 0, fireT = 0;
   function drift(dt) {
+    fireT += dt; if (fireT > .09) { fireT = 0; for (const f of TERRAIN.fires) if (near(f.x, f.y, 26)) { FXKit.emit(f.x, f.y, f.z, { n: 3, c: 0xffd060, c2: 0xd02800, mode: 'disc', radius: .2, speed: .2, up: 1.7, grav: 1.4, drag: .5, size: .85, grow: .2, life: .5 }); if (Math.random() < .12) FXKit.emit(f.x, f.y, f.z + .3, { n: 1, c: 0xffe0a0, shape: 'spark', speed: .8, up: 3.5, grav: -1, size: .5, life: .7 }); } }
     driftT += dt; if (driftT < .22 || GFX.tier === 'low') return; driftT = 0;
     const x = focus.x + (Math.random() - .5) * 34, y = focus.y + (Math.random() - .35) * 22, autumn = x + y > M;
     if (Math.abs(x + y - M) < 10) FXKit.emit(x, y, .6, { n: 2, c: 0xd8ff9a, c2: 0x3a8a40, mode: 'disc', radius: 2, speed: .5, up: .5, grav: .05, drag: .3, size: .3, grow: .6, life: 3.2 });
