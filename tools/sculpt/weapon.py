@@ -1,0 +1,14 @@
+"""weapon.py <id> <folder with low.glb, ao.png> <high.glb> <weapon.png>: both faces of a weapon painted from its picture"""
+import sys, json, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pj import *; from scipy.spatial import cKDTree
+cid, D, hi, fp = sys.argv[1:5]; N = 1024; lo = trimesh.load(D + '/low.glb', force='mesh', process=False); H = trimesh.load(hi, force='mesh'); V, F, UV = np.asarray(lo.vertices), np.asarray(lo.faces), np.asarray(lo.visual.uv); VN = np.asarray(lo.vertex_normals)
+P = np.zeros((N, N, 3), np.float32); Nn = np.zeros_like(P); on = np.zeros((N, N), bool); T = np.stack([UV[:, 0] * N - .5, (1 - UV[:, 1]) * N - .5], -1)
+for f in F:
+    a, b, c = T[f]; x0, y0 = np.floor(T[f].min(0)).astype(int) - 1; x1, y1 = np.ceil(T[f].max(0)).astype(int) + 1; x0, y0 = max(x0, 0), max(y0, 0); X, Y = np.meshgrid(np.arange(x0, min(x1, N - 1) + 1), np.arange(y0, min(y1, N - 1) + 1)); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+    if abs(d) < 1e-9: continue
+    v = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; u = 1 - v - w; k = (u >= -.02) & (v >= -.02) & (w >= -.02); W = np.stack([u, v, w], -1)[k]; yy, xx = Y[k], X[k]; P[yy, xx] = W @ V[f]; Nn[yy, xx] = W @ VN[f]; on[yy, xx] = True
+p = P[on]; n = Nn[on]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; A, m = pic(fp); solid = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/weapons.json'))[cid].get('solid'); m, hot = fire(A, m) if solid else (m, m); x0, y0, x1, y1 = box(m); lo_, hi_ = np.asarray(H.vertices).min(0), np.asarray(H.vertices).max(0)
+qx = x0 + (p[:, 0] - lo_[0]) / (hi_[0] - lo_[0]) * (x1 - x0); qy = y1 - (p[:, 1] - lo_[1]) / (hi_[1] - lo_[1]) * (y1 - y0); print('picture', (x1 - x0) / (y1 - y0), 'model', (hi_ - lo_)[0] / (hi_ - lo_)[1], 'thick', (hi_ - lo_)[2])
+if solid: side = np.abs(n[:, 0]) > np.abs(n[:, 2]); qx = np.where(side, x0 + (p[:, 2] - lo_[2]) / (hi_[2] - lo_[2]) * (x1 - x0), qx); m = hot  # fire looks alike from every side
+dist = nd.distance_transform_edt(m); safe = dist > np.minimum(15, .62 * nd.maximum_filter(dist, 41)); _, idx = nd.distance_transform_edt(~safe, return_indices=True); i, j = qy.astype(int).clip(0, 1599), qx.astype(int).clip(0, 1599); far = ~safe[i, j]; y, x = np.where(far, idx[0][i, j], qy), np.where(far, idx[1][i, j], qx)
+col = np.stack([nd.map_coordinates(A[..., c], [y, x], order=1) for c in range(3)], -1); ao = np.asarray(Image.open(D + '/ao.png').convert('L').resize((N, N))).astype(np.float32)[on] / 255; gl = np.clip((col.max(1) - 200) / 40, 0, 1) * (col.max(1) - col.min(1) > 90); ao = ao + (1 - ao) * gl; col = col * (.68 + .32 * ao[:, None])
+out = np.zeros((N, N, 3), np.float32); out[on] = col; _, idx = nd.distance_transform_edt(~on, return_indices=True); Image.fromarray(out[idx[0], idx[1]].clip(0, 255).astype('uint8')).save(D + '/colour.png')

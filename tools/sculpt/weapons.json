@@ -1,0 +1,72 @@
+{
+ "drexa": {
+  "from": [175, 1150],
+  "to": [1420, 592],
+  "grip": [520, 985],
+  "length": 1.25,
+  "tris": 4200
+ },
+ "rafe": {
+  "from": [107, 853],
+  "to": [1480, 600],
+  "grip": [290, 850],
+  "length": 0.46,
+  "gun": true,
+  "flip": -1,
+  "tris": 3000
+ },
+ "liora": {
+  "from": [107, 1467],
+  "to": [1480, 120],
+  "grip": [752, 836],
+  "length": 2.2,
+  "upright": true,
+  "tris": 3600
+ },
+ "nivara": {
+  "from": [107, 1221],
+  "to": [1485, 360],
+  "grip": [810, 782],
+  "length": 2.0,
+  "upright": true,
+  "tris": 3000
+ },
+ "ignara": {
+  "from": [560, 1300],
+  "to": [1100, 450],
+  "grip": [620, 1210],
+  "length": 0.24,
+  "solid": true,
+  "upright": true,
+  "tris": 1500
+ },
+ "sable": {
+  "from": [1429, 521],
+  "to": [113, 1100],
+  "grip": [1198, 593],
+  "length": 0.62,
+  "tris": 2600
+ },
+ "kiri": {
+  "from": [749, 894],
+  "to": [880, 700],
+  "grip": [793, 796],
+  "length": 0.115,
+  "flip": 1,
+  "tris": 2600
+ },
+ "wrenna": {
+  "from": [113, 1154],
+  "to": [1478, 431],
+  "grip": [706, 648],
+  "length": 1.45,
+  "tris": 3000
+ },
+ "tallow": {
+  "persp": true,
+  "grip": [1130, 690],
+  "length": 0.95,
+  "gun": true,
+  "tris": 6000
+ }
+}

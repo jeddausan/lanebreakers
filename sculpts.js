@@ -18,7 +18,8 @@ const Sculpts = (() => {
     ignara: { body: 'assets/champions/ignara/model/ignara.glb', weapon: 'assets/champions/ignara/weapons/furnace-fire.glb', height: 3.75, hands: 'LR', staff: true },
     sable: { body: 'assets/champions/sable/model/sable.glb', weapon: 'assets/champions/sable/weapons/twin-debt-daggers.glb', height: 3.35, hands: 'LR', bright: 0.78 },
     kiri: { body: 'assets/champions/kiri/model/kiri.glb', weapon: 'assets/champions/kiri/weapons/crescent-wind-blades.glb', height: 3.4, hands: 'LR', bright: 0.74 },
-    wrenna: { body: 'assets/champions/wrenna/model/wrenna.glb', weapon: 'assets/champions/wrenna/weapons/recurve-woodland-longbow.glb', height: 3.35, hands: 'L', bright: 0.62 }
+    wrenna: { body: 'assets/champions/wrenna/model/wrenna.glb', weapon: 'assets/champions/wrenna/weapons/recurve-woodland-longbow.glb', height: 3.35, hands: 'L', bright: 0.62 },
+    tallow: { body: 'assets/champions/tallow/model/tallow.glb', weapon: 'assets/champions/tallow/weapons/brass-astrolabe-crossbow.glb', height: 3.5, bright: 0.58 }
   };
   const JOINTS = { pelvis: 'pelvis', chest: 'chest', head: 'head', thighL: 'lL', thighR: 'lR', shinL: 'sL', shinR: 'sR', upperL: 'aL', upperR: 'aR', foreL: 'fL', foreR: 'fR' };
   const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };

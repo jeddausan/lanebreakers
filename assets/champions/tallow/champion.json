@@ -4,22 +4,22 @@
   "title": "The cartographer of hollows",
   "class": "Skirmisher",
   "position": "jungle",
-  "status": "Not Started",
-  "updated": "2026-12-26",
+  "status": "Visual QA",
+  "updated": "2026-12-27",
   "concept": "concept/sheet.jpg",
   "references": {
-    "front": null,
-    "side": null,
+    "front": "references/front.png",
+    "side": "references/side.png",
     "back": null,
-    "face": null,
-    "weapon": null,
+    "face": "references/face.png",
+    "weapon": "references/weapon.png",
     "gameplay": null
   },
   "currentModel": {
-    "kind": "built-in shapes",
-    "source": "heroes.js HERO_MODELS.tallow"
+    "kind": "sculpted model",
+    "source": "sculpts.js, model/tallow.glb"
   },
-  "model": null,
+  "model": "model/tallow.glb",
   "textures": [],
   "gameArt": [
     "../../../art/tallow.webp",
@@ -30,8 +30,17 @@
     "source": "built-in (heroes.js poseRig)",
     "clips": []
   },
-  "weapons": [],
-  "renders": [],
+  "weapons": [
+    {
+      "name": "Brass Astrolabe-Crossbow",
+      "reference": "references/weapon.png",
+      "model": "weapons/brass-astrolabe-crossbow.glb",
+      "hand": "right"
+    }
+  ],
+  "renders": [
+    "renders/compare.jpg"
+  ],
   "budget": {
     "triangles": 15000,
     "textureSize": 1024,
@@ -39,15 +48,16 @@
     "bytes": 1500000
   },
   "qa": {
-    "face": "pending",
-    "hair": "pending",
-    "proportions": "pending",
-    "clothing": "pending",
-    "equipment": "pending",
-    "weapons": "pending",
-    "materials": "pending",
-    "colours": "pending",
-    "overall": "pending"
+    "face": "pass",
+    "hair": "pass",
+    "proportions": "pass",
+    "clothing": "pass",
+    "equipment": "pass",
+    "weapons": "pass",
+    "materials": "pass",
+    "colours": "pass",
+    "overall": "pass"
   },
-  "approvedBy": null
+  "approvedBy": null,
+  "qaOf": "sculpted model (model/tallow.glb), 2026-12-27, see qa.md"
 }

@@ -11,3 +11,5 @@ class View:
     def u(s, P): return P[:, 0] if s.axis == 'front' else -P[:, 2]
     def w(s, P): return P[:, 2] if s.axis == 'front' else P[:, 0]
     def px(s, P): return np.stack([s.u(P) * s.k + s.ox, s.oy - P[:, 1] * s.k], -1)
+def fire(A, m):  # the fireball without its loose bits, and which of its pixels are fire rather than paper
+    l, k = nd.label(m); m = l == 1 + np.argmax(nd.sum(m, l, range(1, k + 1))); return m, m & (A.min(-1) < 175) & (A.max(-1) > 120)

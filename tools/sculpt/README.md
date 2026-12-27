@@ -1,23 +1,40 @@
-# Sculpting a champion from the painting, for free
+# Sculpting a champion from its concept sheet, for free
 
 Turns the front view on a concept sheet into a rigged GLB on this computer: no service, no account, no cost.
 The shape comes from TripoSG (VAST-AI/TripoSG on Hugging Face, MIT licence, about 8 GB of weights, not kept in the repo).
-`sg.py` is our own small runner for those weights on an ordinary processor; about 9 minutes per model on 4 cores with 15 GB of memory.
+`sg.py` is our own small runner for those weights on an ordinary processor: about 10 minutes for a body and 5 for a weapon
+on 4 cores with 15 GB of memory. All eleven champions were made this way (Tavrik with the older scripts in `tavrik/`).
 
-Setup, outside the repo: a Python venv with `torch transformers safetensors scikit-image trimesh pillow scipy`; the weights
-folder in `TRIPOSG`; Blender 5.3 as `$B` (run each Blender step as `$B -b --factory-startup -P <script> -- <arguments>`).
+Setup, outside the repo: a Python venv with `torch transformers safetensors scikit-image trimesh pillow scipy`, the weights,
+Blender 5.3 and Playwright. Then set `WORK` (any empty folder), `TRIPOSG` (the weights), `BLENDER` and `PY`, and run
+`sh make.sh <id> <step>`, looking at the result of every step before the next:
 
-| Step | Command | Result |
+| Step | Needs | Makes, in `$WORK/<id>/` |
 |---|---|---|
-| 1 | `cut_views.py sheet.jpg out/`, `cut_weapon.py sheet.jpg out/weapon.png` | clean views on white |
-| 2 | `gen.py out/front.png full.glb 2048 40 7 0 512` | the sculpt (try 512 tokens, 20 steps, grid 256 first: one minute) |
-| 3 | `plug.py full.glb.pt high.glb` (body) or `clean.py` (weapon) | one closed surface |
-| 4 | Blender `low.py high.glb out/body 14600 2048` | slim mesh, unwrap without overlaps, baked detail (`normal`, `ao`) |
-| 5 | `paint.py out/body high.glb front.png left.png` (body), `spear.py` (weapon) | `colour.png` from the painting |
-| 6 | Blender `pack.py out/body body.glb 1024 0.8` | textured GLB |
-| 7 | Blender `rig.py body.glb weapon.glb <id>.glb <weapon>.glb` | joints named as in `poseRig`, weapon upright with its grip at the origin |
-| 8 | `node poses.js > poses.json`, Blender `posed.py <id>.glb <weapon>.glb poses.json out/pose` | test in the game's own walk, stance, attack and cast |
+| `cut` | boxes in `cuts.json` | `front.png`, `left.png`, `weapon.png` on white, the figure 1400 px tall |
+| `sculpt` | | `high.glb`, `weapon.glb`. An interrupted run carries on where it stopped |
+| `body` | the champion's entry in `specs.json` | `<id>.glb`: 14,600 triangles, painted, jointed. `body paint` skips the slimming |
+| `weapon` | its entry in `weapons.json` | `w.glb`, grip at 0. `weapon paint` skips the slimming |
+| `pose` | `look.json`: the options for `LIST` in `sculpts.js` | `pose.jpg`: stand, walk, attack and cast in the game's own rig |
 
-`view.py` renders a model from four sides. **The boxes in the two `cut` scripts, the pixel positions in `paint.py` (collar,
-belt, hem, arms, strap) and the joint positions in `rig.py` are Tavrik's.** Measure them again for each champion; do not
-reuse his numbers. The back is never drawn on the sheets, so `paint.py` makes it up from the front's own colours.
+Clean the front view by hand first if something hides a hand: Tallow's left arm is his right one mirrored, because the brass
+wheel drawn over it sculpted as a lump.
+
+## specs.json, one entry per champion (pixels of `front.png`; side measurements are pixels of `left.png`)
+- `c` middle of the body; `neck`, `chest`, `pelvis` heights; `armR`/`armL`, `legR`/`legL` shoulder-elbow-wrist and hip-knee-ankle;
+  `polyR`/`polyL` outlines of the arms; `head` outline; `armr`, `legr` thickness. Used by `parts.py` for painting and joints.
+- `sideArm` outline of the arm in the side view; `sideOff`, `sideDrop`, `headDrop` things to leave out of it (a held weapon, a
+  ponytail, a face behind a hood); `sideFrom`, `legtop`, `legx`, `bodySideOff`, `headSide` where the side view is used at all.
+- `back` what the back looks like. **No sheet shows a back**, so it is built from the sheet's own colours: `poly` (cloth, fold,
+  hair, hide, fur, rock), `line`, `wrap`, `flame`.
+- `cape`, `packs` (a quiver), `tail` (a ponytail): parts painted on their own, found by how far behind the body they are.
+- `glow` red or blue: glowing paint keeps its brightness. `inner`: how far from outlines colours are taken.
+
+## weapons.json
+`from`, `to`, `grip` in pixels of `weapon.png`, `length` in the body's scale (1.9 tall), `tris`; `upright` (staffs), `gun` (goes on
+in the line of the forearm), `flip`, `solid` (fire: one filled lump). `persp`: drawn in perspective; `fit.py` finds the
+viewpoint by matching outlines and `persp.py` paints along it, filling the hidden side from the mirrored half.
+
+## Then
+Copy the files to `assets/champions/<id>/`, add the line to `LIST` in `sculpts.js` (`bright` matches the painting's brightness: dark
+costumes need .5 to .8), and follow `assets/champions/README.md`. `view.py` renders any GLB from chosen sides.

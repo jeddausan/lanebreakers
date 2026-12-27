@@ -1,6 +1,6 @@
 # low.py -- <high.glb> <out folder> <triangles> <texture size>: smaller mesh, UVs, baked normal and shade maps
 import bpy, sys, math, os, time
-src, out, tris, size = sys.argv[sys.argv.index('--') + 1:]; tris, size = int(tris), int(size); os.makedirs(out, exist_ok=True); t0 = time.time()
+src, out, tris, size = sys.argv[sys.argv.index('--') + 1:][:4]; tris, size = int(tris), int(size); os.makedirs(out, exist_ok=True); t0 = time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src); hi = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]; C = bpy.context
 def only(*obs):
     bpy.ops.object.select_all(action='DESELECT')

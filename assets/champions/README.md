@@ -1,7 +1,7 @@
 # Champion production
 
 One folder per champion. `registry.json` lists them and the production stages; each `champion.json` holds that
-champion's references, assets, budget, status and visual QA. Nothing here is loaded by the game yet.
+champion's references, assets, budget, status and visual QA. The game loads only the files named in `LIST` in `sculpts.js`.
 
     <id>/champion.json    the record (the tracker)
     <id>/concept/         the original concept sheet, the design authority
@@ -20,7 +20,7 @@ champion's references, assets, budget, status and visual QA. Nothing here is loa
 `Approved` and `Integrated` need a model file, every QA line at `pass` and `approvedBy` filled in. The test enforces it.
 
 ## Making a champion's model
-Free and on this computer: follow `tools/sculpt/README.md` (Tavrik was made this way from his front view). It needs a clear
+Free and on this computer: follow `tools/sculpt/README.md` (all eleven were made this way from their front views). It needs a clear
 front view in a relaxed pose with empty hands. A drawn back view and larger pictures would improve every model; in Gemini:
 
 > Using the attached character sheet, draw the SAME character, unchanged, as a 3D modelling reference: full body front,
