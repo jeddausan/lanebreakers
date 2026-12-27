@@ -2,7 +2,8 @@
 
 ## New sculpted model, 2026-12-26 (`model/tavrik.glb`)
 
-Compared `renders/model-compare.jpg` with the concept sheet. **Not approved yet: waiting for Jed, and two lines fail.**
+Compared `renders/model-compare.jpg` with the concept sheet. **Jed approved the look on 2026-12-27, knowing
+two lines fail, and he is in the game.** The status stays at Visual QA until hair and equipment pass.
 14,600 triangles, one 1024 colour and one 1024 detail map, 12 joints, under 1 MB. The harpoon is separate (2,400 triangles).
 
 | Line | Result | Notes |
@@ -21,11 +22,14 @@ Also seen: the hands are open, so the harpoon rests against the palm instead of 
 both arms go straight up (cast pose). The back is our interpretation.
 
 Movement: `renders/model-poses.jpg` uses the game's own stance, walk, attack and cast. The arms rest about 0.40 rad out
-from the body, so a loader must take that off the arm spread.
+from the body, so `sculpts.js` takes that off the arm spread (`rest`).
 
-## Baseline: the built-in model the game shows now
+In the game: 7 draw calls a frame against 35 for the built-in model, 51,000 triangles against 29,000 counting outline and
+shadow (17,000 against 10,000 on Low). The harpoon stands upright at rest and points at the enemy in a strike.
 
-Compared `renders/compare.jpg` with the concept sheet, 2026-12-26. **Not approved.** These lines are what the new
+## Baseline: the built-in model, now only the stand-in when his file will not load
+
+Compared its renders (`renders/compare.jpg` in commit 209255f) with the concept sheet, 2026-12-26. **Not approved.** These lines are what the new
 model has to fix.
 
 | Line | Result | Missing or wrong |

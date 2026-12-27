@@ -5,7 +5,7 @@
   "class": "Fighter",
   "position": "top",
   "status": "Visual QA",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "concept": "concept/sheet.jpg",
   "references": {
     "front": "references/front.png",
@@ -17,8 +17,8 @@
     "full": "references/full.png"
   },
   "currentModel": {
-    "kind": "built-in shapes",
-    "source": "heroes.js HERO_MODELS.tavrik"
+    "kind": "sculpted model",
+    "source": "sculpts.js, model/tavrik.glb"
   },
   "model": "model/tavrik.glb",
   "textures": [],
@@ -61,6 +61,6 @@
     "colours": "pass",
     "overall": "pass"
   },
-  "approvedBy": null,
-  "qaOf": "new sculpted model (model/tavrik.glb), see qa.md; the game still shows the built-in one"
+  "approvedBy": "Jed",
+  "qaOf": "sculpted model (model/tavrik.glb), in the game since 2026-12-27, see qa.md"
 }

@@ -58,7 +58,7 @@ function build(rows, tint) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('pbr', new THREE.Float32BufferAttribute(B, 3)); g.computeBoundingSphere(); return g;
 }
-function retint(c, tint) { const t = lin('#' + tint.toString(16).padStart(6, '0')), q = Math.min(1.25, .25 + (.3 * c.r + .59 * c.g + .11 * c.b) * 2.4), k = .68; return { r: c.r * (1 - k) + t.r * q * k, g: c.g * (1 - k) + t.g * q * k, b: c.b * (1 - k) + t.b * q * k }; }
+function retint(c, tint, t = lin('#' + tint.toString(16).padStart(6, '0'))) { const q = Math.min(1.25, .25 + (.3 * c.r + .59 * c.g + .11 * c.b) * 2.4), k = .68; return { r: c.r * (1 - k) + t.r * q * k, g: c.g * (1 - k) + t.g * q * k, b: c.b * (1 - k) + t.b * q * k }; }
 const mirrorRows = rows => rows.map(([k, d, c, p = [0, 0, 0], r = [0, 0, 0], s]) => [k, d, c, [-p[0], p[1], p[2]], [r[0], -r[1], -r[2]], s]);
 
 /* ---------- Minions, monsters, buildings ---------- */

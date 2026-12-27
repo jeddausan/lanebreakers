@@ -251,7 +251,11 @@
     try { View.init($('gl'), $('ov')); applyPrefs(); } catch (e) { $('loadTxt').textContent = 'This browser cannot draw 3D graphics, which the game needs.'; return; }
     /* Every save is also offered to the player's account, when they have one. */
     const metaStore = { get: store.get, set(k, v) { store.set(k, v); if (k === 'meta') Account.changed(); } };
-    Meta.init(metaStore); Scene.init($('scene')); faces = View.portraits(); paintedFaces().then(() => {
+    Meta.init(metaStore); Scene.init($('scene')); faces = View.portraits();
+    /* Champion models get a few seconds; on a slow line the built-in ones stand in until they arrive. */
+    const sculpts = Sculpts.load(); let open = false; sculpts.then(() => { if (open && screen === 'lobby') lobby(); });
+    Promise.all([paintedFaces(), Promise.race([sculpts, new Promise(ok => setTimeout(ok, 8000))])]).then(() => {
+      open = true;
       Lobby.init({ openSheet, closeAll, art, esc, clock, play, unlock: audio, watch: f => begin(f),
         get pick() { return pick; }, setPick(id) { pick = id; store.set('hero', id); lobby(); }, preview(hero, series) { pv = hero ? { hero, series } : null; lobby(); },
         get spell() { return mySpell(); }, setSpell(v) { spell = v; store.set('spell', v); }, get mode() { return mode; }, setMode(v) { mode = v; store.set('mode', v); Lobby.render(); }, get diff() { return diff; }, setDiff(v) { diff = v; store.set('diff', v); },

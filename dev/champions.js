@@ -10,7 +10,7 @@ const DEV = (() => {
   /* name: [turn of the model, framing]. The model faces +z. */
   const VIEWS = { front: [0, 'body'], side: [-Math.PI / 2, 'body'], rear: [Math.PI, 'body'], 'three-quarter': [-.7, 'body'], face: [0, 'face'], 'face-side': [-1.1, 'face'], gameplay: [-.6, 'game'] };
   let rig = null, turn = 0, frame = 'body', anim = 'idle', wire = false, t0 = performance.now();
-  function show(id) { if (rig) scene.remove(rig.root); rig = heroRig(id); scene.add(rig.root); }
+  function show(id) { if (rig) { scene.remove(rig.root); if (rig.free) rig.free(); } rig = heroRig(id); scene.add(rig.root); }
   function view(name) { [turn, frame] = VIEWS[name]; }
   function draw(time) {
     if (!rig) return;
@@ -45,7 +45,7 @@ const DEV = (() => {
         el('h2', { textContent: 'Review renders' }), el('div', { className: 'refs' }, ...(c.renders.length ? c.renders.map(r => img(r, r.split('/').pop())) : [el('p', { textContent: `None yet. Run node tools/champion-renders.js ${c.id}` })]))));
   }
   const ready = (async () => {
-    const json = async f => (await fetch(BASE + f)).json(), reg = await json('registry.json'), all = await Promise.all(reg.champions.map(id => json(id + '/champion.json')));
+    await Sculpts.load(); const json = async f => (await fetch(BASE + f)).json(), reg = await json('registry.json'), all = await Promise.all(reg.champions.map(id => json(id + '/champion.json')));
     for (const c of all) {
       const tr = el('tr', { tabIndex: 0 }, el('td', {}, el('img', { src: `art/${c.id}-face.webp`, alt: '' })), ...[c.name, c.class, c.status, missing(c).join(', '), passed(c), c.updated, c.approvedBy || 'no'].map(x => el('td', { textContent: x })));
       tr.dataset.id = c.id; tr.onclick = () => { for (const r of $('list').children) r.setAttribute('aria-selected', r === tr); detail(c); }; tr.onkeydown = e => { if (e.key === 'Enter') tr.click(); };

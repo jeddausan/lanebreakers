@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, decodeURI
       <h2>${rec.name}: concept</h2><div>${fig(ref + rec.concept, 'sheet')}${Object.entries(rec.references).filter(([, v]) => v).map(([k, v]) => fig(ref + v, k)).join('')}</div>
       <h2>${rec.name}: current model (${rec.currentModel.kind})</h2><div>${Object.entries(shots).map(([k, v]) => fig(v, k)).join('')}</div>`);
     await page.waitForLoadState('load'); await page.screenshot({ path: path.join(out, 'compare.jpg'), fullPage: true, type: 'jpeg', quality: 85 });
-    rec.renders = ['renders/compare.jpg']; rec.updated = new Date().toISOString().slice(0, 10); fs.writeFileSync(path.join(dir, 'champion.json'), JSON.stringify(rec, null, 2) + '\n');
+    rec.renders = [...new Set([...rec.renders, 'renders/compare.jpg'])]; rec.updated = new Date().toISOString().slice(0, 10); fs.writeFileSync(path.join(dir, 'champion.json'), JSON.stringify(rec, null, 2) + '\n');
     if (errors.length) throw new Error(errors.join('\n'));
     console.log(`wrote ${path.relative(root, out)}`);
   } finally { await browser.close(); server.close(); }

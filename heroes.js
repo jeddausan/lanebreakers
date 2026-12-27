@@ -148,7 +148,10 @@ function faceMat(id) {
   const c = m.clone(); c.visible = false; t.users.push(c); return c;
 }
 const MIRROR = { upperR: 'upperL', foreR: 'foreL' };
+/* What poseRig needs to know about how a hero fights. */
+const heroTraits = id => ({ ranged: HEROES[id].base.rng > 5, big: id === 'gorrun', two: id === 'rafe', bow: id === 'wrenna', dual: id === 'sable' || id === 'kiri', xbow: id === 'tallow' });
 function heroRig(id, tint) {
+  const own = globalThis.Sculpts && Sculpts.rig(id, tint); if (own) return own;
   const key = tint ? id + tint : id, D = _hg[key] || (_hg[key] = (() => {
     const m = HERO_MODELS[id](), g = {};
     for (const k of ['pelvis', 'chest', 'head', 'thigh', 'shin', 'upperL', 'upperR', 'foreL', 'foreR', 'held']) if (m[k]) g[k] = build(m[k] === 'mirror' ? mirrorRows(m[MIRROR[k]]) : m[k], tint);
@@ -163,7 +166,7 @@ function heroRig(id, tint) {
   const [lL, sL] = leg(1), [lR, sR] = leg(-1), [aL, fL] = arm(1, 'upperL', 'foreL'), [aR, fR] = arm(-1, 'upperR', 'foreR');
   const held = g.held ? part(g.held, fR, 0, -.57, .02) : null;
   let at = chest, y = .84; const capes = g.cape.map((geo, i) => { at = part(geo, at, 0, y, i ? 0 : -.34); geo.computeBoundingBox(); y = geo.boundingBox.min.y + .03; return at; });
-  return { id, ink, face, root, tilt, pelvis, chest, head, lL, lR, sL, sR, aL, aR, fL, fR, held, capes, mat, h: m.h, hip: m.hip, ranged: HEROES[id].base.rng > 5, staff: !!m.staff, big: id === 'gorrun', two: id === 'rafe', bow: id === 'wrenna', dual: id === 'sable' || id === 'kiri', xbow: id === 'tallow' };
+  return { id, ink, face, root, tilt, pelvis, chest, head, lL, lR, sL, sR, aL, aR, fL, fR, held, capes, mat, h: m.h, hip: m.hip, staff: !!m.staff, ...heroTraits(id) };
 }
 
 /* Standing still, per hero: arms as [shoulder pitch, elbow, spread], legs wide and bent, hips turned. */
@@ -186,6 +189,7 @@ function poseRig(r, w, mv, an, t) {
   r.lL.rotation.set(-s * .72 * mv - .03 * still, 0, .05); r.lR.rotation.set(s * .72 * mv - .03 * still, 0, -.05);
   r.sL.rotation.x = Math.max(0, c) * 1.15 * mv + .06; r.sR.rotation.x = Math.max(0, -c) * 1.15 * mv + .06;
   r.pelvis.position.y = r.hip + (Math.abs(c) * .09 - .03) * mv + br * .014 * still; r.pelvis.rotation.set(0, s * .1 * mv, 0);
+  let aim = .05 + .5 * mv; /* how far a spear tips forward */
   let lean = .14 * mv, twist = -s * .2 * mv, nod = -.08 * mv;
   let lx = s * .6 * mv + br * .03 * still, rx = -s * .6 * mv - br * .03 * still, lz = .14, rz = -.14, le = -.28 - .4 * mv, re = -.28 - .4 * mv;
   if (r.big) { lz = .24; rz = -.24; }
@@ -213,13 +217,16 @@ function poseRig(r, w, mv, an, t) {
         /* Wind up over the shoulder, then cut across. */
         const up = q < .32 ? wind : 1; rx = q < .32 ? mix(rx, -2.55, up) : mix(mix(-2.55, -.35, hit), rx, back); re = q < .32 ? mix(re, -1.2, up) : mix(mix(-1.2, -.15, hit), re, back); rz = q < .32 ? mix(rz, -.7, up) : mix(mix(-.7, .25, hit), rz, back);
         twist = q < .32 ? -.75 * wind : mix(mix(-.75, .8, hit), 0, back); lean += q < .32 ? -.1 * wind : mix(.3 * hit, 0, back); lx = mix(lx, .55, e); le = mix(le, -.9, e);
+        aim = q < .32 ? mix(aim, 1.15, wind) : mix(mix(1.15, 1.5, hit), aim, back);
         if (r.big || r.dual) { lx = rx; le = re; lz = -rz; twist *= r.dual ? .6 : .3; }
       }
     } else { lx = mix(lx, -2.5, e); le = mix(le, -.45, e); lz = mix(lz, .55, e); rx = mix(rx, r.staff ? -2.2 : -2.5, e); re = mix(re, -.45, e); rz = mix(rz, -.55, e); lean -= .16 * e; nod -= .22 * e; r.pelvis.position.y += .1 * e; }
   }
   r.chest.rotation.set(lean, twist, 0); r.chest.scale.setScalar(1 + br * .008 * still); r.head.rotation.set(nod - lean * .5, -twist * .65, 0);
-  r.aL.rotation.set(lx, 0, lz); r.aR.rotation.set(rx, 0, rz); r.fL.rotation.x = le; r.fR.rotation.x = re;
-  if (r.held) r.held.rotation.set(-(rx + re + lean) * .85, 0, -rz * .8);
+  const rest = r.rest || 0; r.aL.rotation.set(lx, 0, lz - rest); r.aR.rotation.set(rx, 0, rz + rest); r.fL.rotation.x = le; r.fR.rotation.x = re;
+  /* A spear keeps its own line whatever the arm does: upright at rest, at the enemy in a strike. */
+  if (r.spear) r.held.quaternion.copy(r.pelvis.quaternion).multiply(r.chest.quaternion).multiply(r.aR.quaternion).multiply(r.fR.quaternion).invert().multiply(_q.setFromEuler(_e.set(aim, 0, .14 * (1 - Math.min(1, aim)))));
+  else if (r.held) r.held.rotation.set(-(rx + re + lean) * .85, 0, -rz * .8);
   r.capes.forEach((o, i) => o.rotation.x = (i ? .03 : .1) + (i ? .1 : .34) * mv + Math.sin(t * (2 + mv * 5) - i * .9) * (.035 + mv * .09) + (i ? 0 : -lean));
 }
-Object.assign(globalThis, { HERO_MODELS, heroRig, poseRig });
+Object.assign(globalThis, { HERO_MODELS, heroTraits, heroRig, poseRig });

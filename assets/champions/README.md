@@ -29,4 +29,6 @@ front view in a relaxed pose with empty hands. A drawn back view and larger pict
 > face, and the weapon alone from the side.
 
 Then: `node tools/check-model.js <id>`, compare with the sheet, write `qa.md`, and Jed signs it off.
+To put an approved model in the game, add one line to `LIST` in `sculpts.js` and run `node test/sculpttest.js`. Taking the
+line out brings the built-in model back.
 A model made elsewhere works too: read the service's licence first and save it as `<id>/model/<id>.glb`.

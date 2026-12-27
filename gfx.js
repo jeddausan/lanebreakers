@@ -59,7 +59,7 @@ if(grain>.5&&vPbr.z<.5){
   else diffuseColor.rgb*=.9+big*.16+lbN(vSpot*21.)*.05;
 }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=lbRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\ntotalEmissiveRadiance+=rim*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\ntotalEmissiveRadiance+=rim*pow(1.-clamp(dot(normalize(vViewPosition),geometryNormal),0.,1.),2.5);');
     };
     if (toon) {
       /* Painted look: light falls in flat bands, with warm plum shadows, as in the hero paintings. */
