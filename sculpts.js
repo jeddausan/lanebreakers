@@ -11,7 +11,8 @@ const Sculpts = (() => {
   const LIST = {
     tavrik: { body: 'assets/champions/tavrik/model/tavrik.glb', weapon: 'assets/champions/tavrik/weapons/barbed-coast-harpoon.glb', height: 3.5, rest: .4, spear: true },
     drexa: { body: 'assets/champions/drexa/model/drexa.glb', weapon: 'assets/champions/drexa/weapons/heavy-grudge-battleaxe.glb', height: 3.4 },
-    gorrun: { body: 'assets/champions/gorrun/model/gorrun.glb', height: 3.75, bright: 0.62 }
+    gorrun: { body: 'assets/champions/gorrun/model/gorrun.glb', height: 3.75, bright: 0.62 },
+    rafe: { body: 'assets/champions/rafe/model/rafe.glb', weapon: 'assets/champions/rafe/weapons/twin-valley-pistols.glb', height: 3.6, hands: 'LR', bright: 0.95 }
   };
   const JOINTS = { pelvis: 'pelvis', chest: 'chest', head: 'head', thighL: 'lL', thighR: 'lR', shinL: 'sL', shinR: 'sR', upperL: 'aL', upperR: 'aR', foreL: 'fL', foreR: 'fR' };
   const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
