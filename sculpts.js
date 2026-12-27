@@ -14,7 +14,8 @@ const Sculpts = (() => {
     gorrun: { body: 'assets/champions/gorrun/model/gorrun.glb', height: 3.75, bright: 0.62 },
     rafe: { body: 'assets/champions/rafe/model/rafe.glb', weapon: 'assets/champions/rafe/weapons/twin-valley-pistols.glb', height: 3.6, hands: 'LR', bright: 0.95 },
     liora: { body: 'assets/champions/liora/model/liora.glb', weapon: 'assets/champions/liora/weapons/lantern-staff.glb', height: 3.4, staff: true, bright: 1.05 },
-    nivara: { body: 'assets/champions/nivara/model/nivara.glb', weapon: 'assets/champions/nivara/weapons/glacial-ice-lance.glb', height: 3.45, staff: true, bright: 0.72 }
+    nivara: { body: 'assets/champions/nivara/model/nivara.glb', weapon: 'assets/champions/nivara/weapons/glacial-ice-lance.glb', height: 3.45, staff: true, bright: 0.72 },
+    ignara: { body: 'assets/champions/ignara/model/ignara.glb', weapon: 'assets/champions/ignara/weapons/furnace-fire.glb', height: 3.75, hands: 'LR', staff: true }
   };
   const JOINTS = { pelvis: 'pelvis', chest: 'chest', head: 'head', thighL: 'lL', thighR: 'lR', shinL: 'sL', shinR: 'sR', upperL: 'aL', upperR: 'aR', foreL: 'fL', foreR: 'fR' };
   const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
