@@ -28,6 +28,7 @@ const GFX = (() => {
   }
 
   /* One material for every built model. Roughness, metal and glow come from the `pbr` vertex attribute. */
+  /* The rim is the team's light on the edges; painted models get less of it on dark cloth, which it would recolour. */
   function material(rim = 0x000000, rimK = 0, toon = false) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 });
     m.userData.rim = { value: new THREE.Color(rim).convertSRGBToLinear().multiplyScalar(rimK) };
@@ -59,7 +60,7 @@ if(grain>.5&&vPbr.z<.5){
   else diffuseColor.rgb*=.9+big*.16+lbN(vSpot*21.)*.05;
 }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=lbRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\ntotalEmissiveRadiance+=rim*pow(1.-clamp(dot(normalize(vViewPosition),geometryNormal),0.,1.),2.5);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vPbr.z;\nfloat rimBy=1.;\n#ifdef USE_MAP\nrimBy=mix(.22,1.,smoothstep(.01,.22,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#endif\ntotalEmissiveRadiance+=rim*rimBy*pow(1.-clamp(dot(normalize(vViewPosition),geometryNormal),0.,1.),2.5);');
     };
     if (toon) {
       /* Painted look: light falls in flat bands, with warm plum shadows, as in the hero paintings. */
