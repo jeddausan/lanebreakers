@@ -184,6 +184,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     assert(await scrolled() > 40, 'the shop scrolls with a swipe along the game, got ' + await scrolled());
     /* So does Settings, swiped by its names and choices (a swipe on a slider moves the slider). */
     await game.evaluate(() => { document.querySelector('#shut').click(); document.querySelector('#menuBtn').click(); [...document.querySelectorAll('.opt')].find(b => /Settings/.test(b.textContent)).click(); }); await phone.waitForTimeout(700);
+    await game.evaluate(() => Promise.all(document.querySelector('#sheet').getAnimations().map(a => a.finished.catch(() => 0)))); // measured while still opening, the swipe would miss the panel
     const name = await game.evaluate(() => { const r = document.querySelector('#sheet [role=radiogroup] b').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), px = 390 - name[1], py = name[0];
     await touch('touchStart', px, py); for (let i = 1; i <= 8; i++) { await touch('touchMove', px + i * 15, py); await phone.waitForTimeout(80); } await touch('touchEnd'); await phone.waitForTimeout(800);
     assert(await scrolled() > 40, 'Settings scrolls with a swipe along the game, got ' + await scrolled());
