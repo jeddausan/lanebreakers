@@ -35,12 +35,14 @@
 
   /* ---------- Starting and ending a match ---------- */
   function show(s) { screen = s; app.dataset.screen = s; $('scene').hidden = s !== 'lobby'; $('lobby').hidden = s !== 'lobby'; $('versus').hidden = s !== 'versus'; $('hud').hidden = s !== 'play'; }
+  const soon = p => Promise.race([p, new Promise(ok => setTimeout(ok, 8000))]);
   function begin(watch) {
     closeAll(); watching = watch || null; pv = null;
     G = new Game(watching ? { hero: watching.hero, diff, botPlayer: true } : { hero: pick, spell: mySpell(), diff, mode, allies: Meta.allies() }); me = G.me; $('hud').classList.toggle('watching', !!watching); $('watchBar').hidden = !watching;
     if (watching) { me.name = watching.n; $('watchBar').firstElementChild.textContent = `Watching ${watching.n}`; }
     else { me.build = Meta.state.builds[me.hero]; me.tint = Meta.tintOf(me.hero); for (const f of Meta.friends()) { const h = f.invited && G.heroes.find(h => h.team === 0 && h !== me && h.hero === f.hero); if (h) h.name = f.n; } } Sound.music(null); CombatAudio.start(G); play('count'); show('versus'); $('cmdBtn').hidden = G.mode === 1; [...document.querySelectorAll('#versus .side')].forEach((el, t) => { el.replaceChildren(...G.heroes.filter(h => h.team === 1 - t).map((h, i) => { const fg = document.createElement('figure'), cp = document.createElement('figcaption'); fg.style.setProperty('--c', h.def.color); fg.style.setProperty('--i', i); if (h === me) fg.className = 'me'; cp.textContent = h.name; fg.append(face(h.hero), cp); return fg; })); });
-    setTimeout(() => { View.start(G); buildPad(); drawMapBase(); setTimeout(() => { show('play'); View.resize(); Sound.music('battle'); paused = false; acc = 0; coach(); }, 1500); }, 60);
+    /* The versus screen waits a little for the models of everyone in this match. */
+    const g = G; Promise.all([soon(Sculpts.load(G.heroes.map(h => h.hero))), new Promise(ok => setTimeout(ok, 60))]).then(() => { if (G !== g) return; View.start(G); buildPad(); drawMapBase(); setTimeout(() => { show('play'); View.resize(); Sound.music('battle'); paused = false; acc = 0; coach(); }, 1500); });
   }
   function leave() { closeAll(); CombatAudio.stop(); G = me = null; watching = null; paused = false; Sound.music('lobby'); show('lobby'); View.resize(); lobby(); }
   /* The core has fallen: the controls step aside, the camera goes to the blast, then the verdict, then the numbers. */
@@ -252,9 +254,9 @@
     /* Every save is also offered to the player's account, when they have one. */
     const metaStore = { get: store.get, set(k, v) { store.set(k, v); if (k === 'meta') Account.changed(); } };
     Meta.init(metaStore); Scene.init($('scene')); faces = View.portraits();
-    /* Champion models get a few seconds; on a slow line the built-in ones stand in until they arrive. */
-    const sculpts = Sculpts.load(); let open = false; sculpts.then(() => { if (open && screen === 'lobby') lobby(); });
-    Promise.all([paintedFaces(), Promise.race([sculpts, new Promise(ok => setTimeout(ok, 8000))])]).then(() => {
+    /* The chosen champion's model comes first and the others follow in the background; on a slow line the built-in ones stand in until theirs arrive. */
+    const sculpt = Sculpts.load([pick]); let open = false; const arrived = id => { if (open && screen === 'lobby' && shown() === id) lobby(); }; sculpt.then(() => { arrived(pick); return Sculpts.rest(arrived); });
+    Promise.all([paintedFaces(), soon(sculpt)]).then(() => {
       open = true;
       Lobby.init({ openSheet, closeAll, art, esc, clock, play, unlock: audio, watch: f => begin(f),
         get pick() { return pick; }, setPick(id) { pick = id; store.set('hero', id); lobby(); }, preview(hero, series) { pv = hero ? { hero, series } : null; lobby(); },

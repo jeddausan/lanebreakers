@@ -3,12 +3,17 @@
 'use strict';
 const Sculpts = (() => {
   /* height: head to foot in game units. rest: how far the arms already stand out from the body in the file, in radians.
-     spear: the weapon stands upright and points at the enemy in a strike.
+     spear: the weapon stands upright and points at the enemy in a strike. staff: upright, tipping a little when cast.
+     hands: which hands hold a copy of the weapon ('R' when left out). A weapon file has its grip at 0 and points along +z, upright ones along +y.
+     bright: how strongly the picture is lit, 1.3 when left out.
+     Without rest, the arms are straightened from the joints heldL and heldR, so any pose on the sheet will do.
      The joints must be named as in JOINTS and stand upright, see tools/sculpt/README.md. */
   const LIST = {
-    tavrik: { body: 'assets/champions/tavrik/model/tavrik.glb', weapon: 'assets/champions/tavrik/weapons/barbed-coast-harpoon.glb', height: 3.5, rest: .4, spear: true }
+    tavrik: { body: 'assets/champions/tavrik/model/tavrik.glb', weapon: 'assets/champions/tavrik/weapons/barbed-coast-harpoon.glb', height: 3.5, rest: .4, spear: true },
+    drexa: { body: 'assets/champions/drexa/model/drexa.glb', weapon: 'assets/champions/drexa/weapons/heavy-grudge-battleaxe.glb', height: 3.4 },
+    gorrun: { body: 'assets/champions/gorrun/model/gorrun.glb', height: 3.75, bright: 0.62 }
   };
-  const JOINTS = { pelvis: 'pelvis', chest: 'chest', head: 'head', thighL: 'lL', thighR: 'lR', shinL: 'sL', shinR: 'sR', upperL: 'aL', upperR: 'aR', foreL: 'fL', foreR: 'fR', held: 'held' };
+  const JOINTS = { pelvis: 'pelvis', chest: 'chest', head: 'head', thighL: 'lL', thighR: 'lR', shinL: 'sL', shinR: 'sR', upperL: 'aL', upperR: 'aR', foreL: 'fL', foreR: 'fR' };
   const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
   const INK = .014; /* a thinner outline than the built-in models: a thick one cuts through fine features */
   const ready = {}, skins = {};
@@ -38,12 +43,15 @@ const Sculpts = (() => {
     g.computeBoundingBox(); const k = L.height / (g.boundingBox.max.y - g.boundingBox.min.y), names = j.skins[0].joints.map(i => j.nodes[i].name), up = {};
     for (const o of j.nodes) for (const i of o.children || []) up[j.nodes[i].name] = o.name;
     const joints = names.map(n => { const o = j.nodes.find(q => q.name === n); if (o.rotation || o.scale) throw new Error(`${id}: joint ${n} is turned at rest`); return { n, up: names.includes(up[n]) ? up[n] : null, p: o.translation.map(v => v * k) }; });
-    for (const n in JOINTS) if (n !== 'held' && !names.includes(n)) throw new Error(`${id}: no joint ${n}`);
+    for (const n of [...Object.keys(JOINTS), ...L.rest === undefined ? ['heldL', 'heldR'] : L.weapon ? ['held'] : []]) if (!names.includes(n)) throw new Error(`${id}: no joint ${n}`);
     g.scale(k, k, k); g.computeBoundingSphere(); smooth(g); if (w) { w.g.scale(k, k, k); w.g.computeBoundingSphere(); smooth(w.g); }
     ready[id] = { L, b, w, joints };
   }
-  /* Never rejects: whatever fails is reported and stays on its built-in model. */
-  const load = () => Promise.all(Object.keys(LIST).map(id => one(id).catch(e => console.warn('Built-in model used.', e.message))));
+  /* Fetches the named champions (all of them if none are named), each once. Never rejects: whatever fails is reported and stays on its built-in model. */
+  const asked = {};
+  const load = (ids = Object.keys(LIST)) => Promise.all(ids.filter(id => LIST[id]).map(id => asked[id] || (asked[id] = one(id).catch(e => console.warn('Built-in model used.', e.message)))));
+  /* The rest, one at a time so the game is never short of bandwidth or time; each(id) after every champion. */
+  const rest = async each => { for (const id of Object.keys(LIST)) if (!asked[id]) { await load([id]); if (ready[id]) each(id); } };
 
   /* A skin repaints everything but the head, as build() does for the built-in models. */
   function repaint(part, tint, headJoint) {
@@ -64,15 +72,19 @@ const Sculpts = (() => {
   function rig(id, tint) {
     const M = ready[id]; if (!M) return null; const { L, b, w, joints } = M, key = id + (tint || '');
     const look = skins[key] || (skins[key] = tint ? { body: repaint(b, tint, joints.findIndex(o => o.n === 'head')), weapon: w && repaint(w, tint, -1) } : { body: b.map, weapon: w && w.map });
-    const paint = (map, normal, bones) => { const m = GFX.material(0x9fc4ff, .3, true); m.map = map; m.color.setScalar(1.3); if (normal) { m.normalMap = normal; m.normalScale.set(1, -1); } m.skinning = bones; return m; };
+    const paint = (map, normal, bones) => { const m = GFX.material(0x9fc4ff, .3, true); m.map = map; m.color.setScalar(L.bright || 1.3); if (normal) { m.normalMap = normal; m.normalScale.set(1, -1); } m.skinning = bones; return m; };
     const mat = paint(look.body, b.normal, true), ink = GFX.ink(INK), root = new THREE.Group(), tilt = new THREE.Group(), r = {}, bone = {}; ink.skinning = true; root.add(tilt);
     for (const o of joints) { bone[o.n] = new THREE.Bone(); bone[o.n].position.fromArray(o.p); if (JOINTS[o.n]) r[JOINTS[o.n]] = bone[o.n]; } for (const o of joints) (bone[o.up] || tilt).add(bone[o.n]);
     root.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(joints.map(o => bone[o.n])), still = new THREE.Matrix4();
     for (const m of [mat, ink]) { const s = new THREE.SkinnedMesh(b.g, m); s.frustumCulled = false; if (m === ink) s.userData.ink = 1; tilt.add(s); s.bind(skeleton, still); }
-    const also = []; let line = null;
-    if (w && r.held) { const m = paint(look.weapon, w.normal, false), o = new THREE.Mesh(w.g, m); m.emissive = mat.emissive; m.userData.rim = mat.userData.rim; line = GFX.ink(INK); const l = new THREE.Mesh(w.g, line); l.userData.ink = 1; o.add(l); r.held.add(o); also.push(m); }
-    return { ...r, ...heroTraits(id), id, ink, inks: line ? [ink, line] : [ink], face: null, root, tilt, capes: [], mat, also, rest: L.rest, spear: !!(L.spear && w), h: 3.75 * L.height / 3.5, hip: r.pelvis.position.y, sculpted: true, free: () => skeleton.dispose() };
+    let arms = null; if (L.rest === undefined) { arms = {}; for (const s of 'LR') { const down = new THREE.Vector3(0, -1, 0), to = n => new THREE.Quaternion().setFromUnitVectors(bone[n].position.clone().normalize(), down); arms[s] = { upper: to('fore' + s), fore: to('held' + s) }; } }
+    const also = []; let line = null, held = null, heldL = null;
+    if (w) { /* upright weapons are turned by poseRig, the rest go where the forearm goes */
+      const m = paint(look.weapon, w.normal, false), upright = L.spear || L.staff; m.emissive = mat.emissive; m.userData.rim = mat.userData.rim; line = GFX.ink(INK); also.push(m);
+      for (const s of L.hands || 'R') { const at = bone[arms ? 'held' + s : 'held'], o = new THREE.Mesh(w.g, m), l = new THREE.Mesh(w.g, line); l.userData.ink = 1; o.add(l); at.add(o); if (upright) { if (s === 'L') heldL = at; else held = at; } else if (arms) o.quaternion.copy(arms[s].fore).invert(); }
+    }
+    return { ...r, ...heroTraits(id), id, ink, inks: line ? [ink, line] : [ink], face: null, root, tilt, capes: [], mat, also, held, heldL, arms, rest: L.rest, spear: !!(held || heldL), staff: !!L.staff, h: 3.75 * L.height / 3.5, hip: r.pelvis.position.y, sculpted: true, free: () => skeleton.dispose() };
   }
-  return { load, rig, has: id => !!ready[id], LIST };
+  return { load, rest, rig, has: id => !!ready[id], LIST };
 })();
 globalThis.Sculpts = Sculpts;

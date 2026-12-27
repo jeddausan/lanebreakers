@@ -183,13 +183,19 @@ const STANCE = {
   wrenna: { l: [-.3, -.6, .52], r: [-.5, -1.25, .3], wide: .13, turn: .3 },
   tallow: { wide: .15, bend: .14, turn: .25 }
 };
+/* A sculpted arm was not made hanging straight down: straighten it (at.upper, at.fore), then bend it like any other. */
+const _a = new THREE.Quaternion(), _b = new THREE.Quaternion();
+function bendArm(arm, fore, at, x, z, elbow) {
+  _a.setFromEuler(_e.set(x, 0, z)); _b.copy(_a).multiply(fore.quaternion.setFromEuler(_e.set(elbow, 0, 0))); arm.quaternion.copy(_a).multiply(at.upper);
+  fore.quaternion.copy(arm.quaternion).invert().multiply(_b).multiply(at.fore);
+}
 /* Pose a rig. w = walk cycle phase, mv = moving 0..1, an = {k,q} action progress 0..1, t = time */
 function poseRig(r, w, mv, an, t) {
   const s = Math.sin(w), c = Math.cos(w), br = Math.sin(t * 2.2), still = 1 - mv;
   r.lL.rotation.set(-s * .72 * mv - .03 * still, 0, .05); r.lR.rotation.set(s * .72 * mv - .03 * still, 0, -.05);
   r.sL.rotation.x = Math.max(0, c) * 1.15 * mv + .06; r.sR.rotation.x = Math.max(0, -c) * 1.15 * mv + .06;
   r.pelvis.position.y = r.hip + (Math.abs(c) * .09 - .03) * mv + br * .014 * still; r.pelvis.rotation.set(0, s * .1 * mv, 0);
-  let aim = .05 + .5 * mv; /* how far a spear tips forward */
+  let aim = .05 + (r.staff ? .1 : .5) * mv; /* how far a spear tips forward */
   let lean = .14 * mv, twist = -s * .2 * mv, nod = -.08 * mv;
   let lx = s * .6 * mv + br * .03 * still, rx = -s * .6 * mv - br * .03 * still, lz = .14, rz = -.14, le = -.28 - .4 * mv, re = -.28 - .4 * mv;
   if (r.big) { lz = .24; rz = -.24; }
@@ -212,7 +218,7 @@ function poseRig(r, w, mv, an, t) {
       if (r.bow) { lx = mix(lx, -1.55, e); le = mix(le, -.05, e); lz = mix(lz, .05, e); rx = mix(rx, -1.3, e); re = mix(re, -1.9, e); rz = mix(rz, .25, e); twist = -.75 * e; }
       else if (r.two) { const k = Math.min(1, e * 1.3), kick = q > .32 && q < .55 ? .22 : 0; lx = mix(lx, -1.52 - kick, k); rx = mix(rx, -1.52 - kick, k); le = mix(le, -.08, k); re = mix(re, -.08, k); lz = mix(lz, -.04, k); rz = mix(rz, .04, k); }
       else if (r.xbow) { rx = mix(rx, -1.45, e); re = mix(re, -.12, e); lx = mix(lx, -1.35, e); le = mix(le, -.45, e); lz = mix(lz, -.42, e); twist = -.15 * e; }
-      else if (r.staff) { rx = mix(rx, -1.35, e); re = mix(re, -.3, e); lx = mix(lx, .4, e); twist = .35 * e; lean += .12 * e; }
+      else if (r.staff) { rx = mix(rx, -1.35, e); re = mix(re, -.3, e); lx = mix(lx, .4, e); twist = .35 * e; lean += .12 * e; aim = mix(.05, .5, e); }
       else {
         /* Wind up over the shoulder, then cut across. */
         const up = q < .32 ? wind : 1; rx = q < .32 ? mix(rx, -2.55, up) : mix(mix(-2.55, -.35, hit), rx, back); re = q < .32 ? mix(re, -1.2, up) : mix(mix(-1.2, -.15, hit), re, back); rz = q < .32 ? mix(rz, -.7, up) : mix(mix(-.7, .25, hit), rz, back);
@@ -223,9 +229,11 @@ function poseRig(r, w, mv, an, t) {
     } else { lx = mix(lx, -2.5, e); le = mix(le, -.45, e); lz = mix(lz, .55, e); rx = mix(rx, r.staff ? -2.2 : -2.5, e); re = mix(re, -.45, e); rz = mix(rz, -.55, e); lean -= .16 * e; nod -= .22 * e; r.pelvis.position.y += .1 * e; }
   }
   r.chest.rotation.set(lean, twist, 0); r.chest.scale.setScalar(1 + br * .008 * still); r.head.rotation.set(nod - lean * .5, -twist * .65, 0);
-  const rest = r.rest || 0; r.aL.rotation.set(lx, 0, lz - rest); r.aR.rotation.set(rx, 0, rz + rest); r.fL.rotation.x = le; r.fR.rotation.x = re;
+  if (r.arms) { bendArm(r.aL, r.fL, r.arms.L, lx, lz, le); bendArm(r.aR, r.fR, r.arms.R, rx, rz, re); }
+  else { const rest = r.rest || 0; r.aL.rotation.set(lx, 0, lz - rest); r.aR.rotation.set(rx, 0, rz + rest); r.fL.rotation.x = le; r.fR.rotation.x = re; }
   /* A spear keeps its own line whatever the arm does: upright at rest, at the enemy in a strike. */
-  if (r.spear) r.held.quaternion.copy(r.pelvis.quaternion).multiply(r.chest.quaternion).multiply(r.aR.quaternion).multiply(r.fR.quaternion).invert().multiply(_q.setFromEuler(_e.set(aim, 0, .14 * (1 - Math.min(1, aim)))));
+  const line = (o, arm, fore, k) => o.quaternion.copy(r.pelvis.quaternion).multiply(r.chest.quaternion).multiply(arm.quaternion).multiply(fore.quaternion).invert().multiply(_q.setFromEuler(_e.set(aim, 0, k * .14 * (1 - Math.min(1, aim)))));
+  if (r.spear) { if (r.held) line(r.held, r.aR, r.fR, 1); if (r.heldL) line(r.heldL, r.aL, r.fL, -1); }
   else if (r.held) r.held.rotation.set(-(rx + re + lean) * .85, 0, -rz * .8);
   r.capes.forEach((o, i) => o.rotation.x = (i ? .03 : .1) + (i ? .1 : .34) * mv + Math.sin(t * (2 + mv * 5) - i * .9) * (.035 + mv * .09) + (i ? 0 : -lean));
 }
